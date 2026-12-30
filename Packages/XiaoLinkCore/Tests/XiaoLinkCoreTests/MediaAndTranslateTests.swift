@@ -1191,6 +1191,63 @@ final class MediaAndTranslateTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(25))
         }
     }
+
+    func testGeminiGoogleSearchConfigAndSetupPayload() throws {
+        // 1. 旧版 JSON 无 googleSearch 字段时默认平滑启用联网搜索，且默认模型为最新组合
+        let legacyJson = #"{"apiKey":"","liveModel":"","visionModel":"","voice":"","language":"","customInstructions":""}"#
+        let decoded = try JSONDecoder().decode(AiSettingsConfig.self, from: Data(legacyJson.utf8))
+        XCTAssertTrue(decoded.googleSearch)
+        XCTAssertEqual(decoded.resolvedLiveModel, "gemini-4-live")
+        XCTAssertEqual(decoded.resolvedVisionModel, "gemini-flash-latest")
+
+        // 2. GeminiLiveClient 同时开启 tools + googleSearch 时共存
+        let liveBoth = GeminiLiveClient(
+            apiKey: "k",
+            model: decoded.resolvedLiveModel,
+            voice: "",
+            systemPrompt: "sys",
+            config: .init(tools: true, googleSearch: true),
+            callbacks: .init()
+        )
+        let setupBoth = (liveBoth.buildSetupMessage()["setup"] as? [String: Any])
+        let toolsBoth = setupBoth?["tools"] as? [[String: Any]] ?? []
+        XCTAssertEqual(toolsBoth.count, 2)
+        XCTAssertNotNil(toolsBoth[0]["googleSearch"])
+        XCTAssertNotNil(toolsBoth[1]["functionDeclarations"])
+
+        // 3. 视频对话模式：仅开 googleSearch，不含 take_photo
+        let liveSearchOnly = GeminiLiveClient(
+            apiKey: "k",
+            model: decoded.resolvedLiveModel,
+            voice: "",
+            systemPrompt: "sys",
+            config: .init(tools: false, googleSearch: true),
+            callbacks: .init()
+        )
+        let toolsSearchOnly = (liveSearchOnly.buildSetupMessage()["setup"] as? [String: Any])?["tools"] as? [[String: Any]] ?? []
+        XCTAssertEqual(toolsSearchOnly.count, 1)
+        XCTAssertNotNil(toolsSearchOnly[0]["googleSearch"])
+
+        // 4. 同传模式：两者均关，不下发 tools
+        let liveNone = GeminiLiveClient(
+            apiKey: "k",
+            model: decoded.resolvedLiveModel,
+            voice: "",
+            systemPrompt: "sys",
+            config: .init(tools: false, googleSearch: false),
+            callbacks: .init()
+        )
+        XCTAssertNil((liveNone.buildSetupMessage()["setup"] as? [String: Any])?["tools"])
+
+        // 5. GeminiVisionClient 请求体按开关携带 googleSearch
+        let visionWithSearch = GeminiVisionClient.buildRequestBody(jpeg: Data([0xFF, 0xD8]), question: "what?", googleSearch: true)
+        let vTools = visionWithSearch["tools"] as? [[String: Any]] ?? []
+        XCTAssertEqual(vTools.count, 1)
+        XCTAssertNotNil(vTools[0]["googleSearch"])
+
+        let visionWithoutSearch = GeminiVisionClient.buildRequestBody(jpeg: Data([0xFF, 0xD8]), question: "what?", googleSearch: false)
+        XCTAssertNil(visionWithoutSearch["tools"])
+    }
 }
 
 /// 假热点连接器：记录加入 / 离开次数，不碰真实 Wi-Fi

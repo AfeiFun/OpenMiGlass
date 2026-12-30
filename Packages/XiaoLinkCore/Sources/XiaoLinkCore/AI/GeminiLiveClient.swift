@@ -4,6 +4,7 @@ import Foundation
 public final class GeminiLiveClient: @unchecked Sendable {
     public struct Config: Sendable {
         public var tools: Bool
+        public var googleSearch: Bool
         public var interruptible: Bool
         public var silenceMs: Int?
         public var compression: Bool
@@ -12,6 +13,7 @@ public final class GeminiLiveClient: @unchecked Sendable {
 
         public init(
             tools: Bool = true,
+            googleSearch: Bool = false,
             interruptible: Bool = true,
             silenceMs: Int? = nil,
             compression: Bool = false,
@@ -19,6 +21,7 @@ public final class GeminiLiveClient: @unchecked Sendable {
             resumeHandle: String? = nil
         ) {
             self.tools = tools
+            self.googleSearch = googleSearch
             self.interruptible = interruptible
             self.silenceMs = silenceMs
             self.compression = compression
@@ -399,7 +402,7 @@ public final class GeminiLiveClient: @unchecked Sendable {
         }
     }
 
-    private func buildSetupMessage() -> [String: Any] {
+    internal func buildSetupMessage() -> [String: Any] {
         var genCfg: [String: Any] = ["responseModalities": ["AUDIO"]]
         if !voice.trimmingCharacters(in: .whitespaces).isEmpty {
             genCfg["speechConfig"] = [
@@ -429,28 +432,33 @@ public final class GeminiLiveClient: @unchecked Sendable {
             if let h = config.resumeHandle, !h.isEmpty { res["handle"] = h }
             setup["sessionResumption"] = res
         }
+        var toolEntries: [[String: Any]] = []
+        if config.googleSearch {
+            toolEntries.append(["googleSearch": [String: Any]()])
+        }
         if config.tools {
-            setup["tools"] = [
-                [
-                    "functionDeclarations": [
-                        [
-                            "name": Self.toolTakePhoto,
-                            "description": "Takes a new photo with the camera on the user's glasses, from the user's point of view, and answers a question about it. Call it every time the question needs to see what the user is looking at now.",
-                            "parameters": [
-                                "type": "OBJECT",
-                                "properties": [
-                                    "question": ["type": "STRING", "description": "The user's question about the photo."],
-                                ],
-                                "required": ["question"],
+            toolEntries.append([
+                "functionDeclarations": [
+                    [
+                        "name": Self.toolTakePhoto,
+                        "description": "Takes a new photo with the camera on the user's glasses, from the user's point of view, and answers a question about it. Call it every time the question needs to see what the user is looking at now.",
+                        "parameters": [
+                            "type": "OBJECT",
+                            "properties": [
+                                "question": ["type": "STRING", "description": "The user's question about the photo."],
                             ],
-                        ],
-                        [
-                            "name": Self.toolCapturePhoto,
-                            "description": "Takes a full-resolution photo with the glasses camera and saves it to the glasses storage.",
+                            "required": ["question"],
                         ],
                     ],
+                    [
+                        "name": Self.toolCapturePhoto,
+                        "description": "Takes a full-resolution photo with the glasses camera and saves it to the glasses storage.",
+                    ],
                 ],
-            ]
+            ])
+        }
+        if !toolEntries.isEmpty {
+            setup["tools"] = toolEntries
         }
         return ["setup": setup]
     }

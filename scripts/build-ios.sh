@@ -12,8 +12,8 @@ xcodegen generate
 if [[ "$MODE" == "--device" || "$MODE" == "device" ]]; then
   TEAM="${DEVELOPMENT_TEAM:-}"
   if [[ -z "$TEAM" ]]; then
-    # 尝试从本机 Apple Development 证书中自动解析 10 位 Team ID（OU）
-    TEAM="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'[()]' '/"Apple Development:/ {print $(NF-1); exit}')"
+    # 尝试从本机 Apple Development 证书的 OU 字段自动解析 10 位 Team ID
+    TEAM="$(security find-certificate -a -c "Apple Development:" -p 2>/dev/null | openssl x509 -noout -subject 2>/dev/null | sed -n 's/.*OU=\([A-Z0-9]\{10\}\).*/\1/p' | head -n1 || true)"
   fi
   if [[ -z "$TEAM" ]]; then
     echo "❌ 请指定 Apple 开发者 Team ID，例如：DEVELOPMENT_TEAM=YOUR_TEAM_ID ./scripts/build-ios.sh --device" >&2
@@ -32,7 +32,7 @@ if [[ "$MODE" == "--device" || "$MODE" == "device" ]]; then
     -derivedDataPath "$OUT_DIR/DerivedData" \
     DEVELOPMENT_TEAM="$TEAM" \
     CODE_SIGN_STYLE=Automatic \
-    "${EXTRA_ARGS[@]}" \
+    ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} \
     -allowProvisioningUpdates \
     build
   echo "✅ iOS 真机包编译完成：$OUT_DIR/DerivedData/Build/Products/Debug-iphoneos/MiGlassIOS.app"

@@ -4,11 +4,8 @@ import Foundation
 public enum GeminiVisionClient {
     public static let prompt = "This photo was just taken by the camera on the user's smart glasses, from their point of view. Answer the question from the photo, briefly and factually in the user's language. If the photo does not show the answer, say what it does show."
 
-    public static func ask(apiKey: String, model: String, jpeg: Data, question: String) async throws -> String {
-        guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model):generateContent") else {
-            throw NSError(domain: "GeminiVision", code: -1, userInfo: [NSLocalizedDescriptionKey: L("无效的模型名称", "Invalid model name")])
-        }
-        let body: [String: Any] = [
+    internal static func buildRequestBody(jpeg: Data, question: String, googleSearch: Bool = true) -> [String: Any] {
+        var body: [String: Any] = [
             "contents": [
                 [
                     "parts": [
@@ -18,6 +15,17 @@ public enum GeminiVisionClient {
                 ],
             ],
         ]
+        if googleSearch {
+            body["tools"] = [["googleSearch": [String: Any]()]]
+        }
+        return body
+    }
+
+    public static func ask(apiKey: String, model: String, jpeg: Data, question: String, googleSearch: Bool = true) async throws -> String {
+        guard let url = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(model):generateContent") else {
+            throw NSError(domain: "GeminiVision", code: -1, userInfo: [NSLocalizedDescriptionKey: L("无效的模型名称", "Invalid model name")])
+        }
+        let body = buildRequestBody(jpeg: jpeg, question: question, googleSearch: googleSearch)
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.timeoutInterval = 15

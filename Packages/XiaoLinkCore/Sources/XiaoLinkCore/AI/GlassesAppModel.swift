@@ -214,9 +214,7 @@ public final class GlassesAppModel {
     internal var photoAskTimeoutSeconds: TimeInterval = 8
     internal var bluetoothSnapTimeoutSeconds: TimeInterval = 12
     internal var hotspotReplyTimeoutSeconds: TimeInterval = 15
-    internal var photoVisionHandler: @Sendable (String, String, Data, String) async throws -> String = { apiKey, model, jpeg, question in
-        try await GeminiVisionClient.ask(apiKey: apiKey, model: model, jpeg: jpeg, question: question)
-    }
+    internal var photoVisionHandler: (@Sendable (String, String, Data, String) async throws -> String)? = nil
     private enum HotspotReply {
         case result(code: Int64, hotspot: GlassesHotspot?)
         case timeout
@@ -1464,11 +1462,24 @@ public final class GlassesAppModel {
                 return
             }
             let visionModel = self.aiSettings.resolvedVisionModel
+            let searchEnabled = self.aiSettings.googleSearch
             let sysPrompt = self.aiSettings.systemPrompt(base: "You are an AI assistant on smart glasses. Answer concisely based on the photo.")
             let handler = self.photoVisionHandler
             let result: (String, String?) = await {
                 do {
-                    let ans = try await handler(key, visionModel, jpeg, "\(sysPrompt)\n\nQuestion: \(prompt)")
+                    let fullPrompt = "\(sysPrompt)\n\nQuestion: \(prompt)"
+                    let ans: String
+                    if let handler {
+                        ans = try await handler(key, visionModel, jpeg, fullPrompt)
+                    } else {
+                        ans = try await GeminiVisionClient.ask(
+                            apiKey: key,
+                            model: visionModel,
+                            jpeg: jpeg,
+                            question: fullPrompt,
+                            googleSearch: searchEnabled
+                        )
+                    }
                     return (ans, nil)
                 } catch {
                     return ("", error.localizedDescription)

@@ -53,7 +53,7 @@ public struct VideoChatSnapshot: Sendable {
 
 /// 实时多模态视频对话引擎：眼镜 RTMP 480p15 → NWListener → VideoToolbox(1 FPS JPEG) + AudioToolbox(16kHz PCM) → Gemini Live → AVAudioEngine 播放
 public final class LiveVideoChat: @unchecked Sendable {
-    public static let systemPrompt = "You are a helpful voice assistant running on smart glasses with a live first-person camera feed (about one frame per second). Answer briefly, naturally, and conversationally in the language the user speaks. Never use markdown, bullet points, or numbered lists. Describe what is currently visible directly."
+    public static let systemPrompt = "You are a helpful voice assistant running on smart glasses with a live first-person camera feed (about one frame per second). Answer briefly, naturally, and conversationally in the language the user speaks. Never use markdown, bullet points, or numbered lists. Describe what is currently visible directly. When a question requires up-to-date or real-time information (news, stock prices, weather, recent events), use Google Search."
 
     private let queue = DispatchQueue(label: "com.miglassmod.video-chat")
     private let stateLock = NSLock()
@@ -542,6 +542,7 @@ public final class LiveVideoChat: @unchecked Sendable {
 
         let cfg = GeminiLiveClient.Config(
             tools: false,
+            googleSearch: s.googleSearch,
             interruptible: !snapshot.echoGate,
             compression: true,
             resumption: true,

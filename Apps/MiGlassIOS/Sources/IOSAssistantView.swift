@@ -63,6 +63,7 @@ struct IOSAssistantView: View {
                         ForEach(AiSettingsConfig.voices, id: \.self) { v in Text(v).tag(v) }
                     }
                     TextField(L("回答语言（留空跟随提问）", "Reply Language (blank = auto)"), text: $model.aiSettings.language)
+                    Toggle(L("启用 Google 联网搜索", "Google Search Grounding"), isOn: $model.aiSettings.googleSearch)
                     TextField(L("自定义提示词", "Custom Instructions"), text: $model.aiSettings.customInstructions, axis: .vertical)
                         .lineLimit(3...5)
                 }

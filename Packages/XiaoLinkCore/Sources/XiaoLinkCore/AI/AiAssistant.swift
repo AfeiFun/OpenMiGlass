@@ -7,9 +7,10 @@ public struct AiSettingsConfig: Codable, Equatable, Sendable {
     public var voice: String
     public var language: String
     public var customInstructions: String
+    public var googleSearch: Bool
 
     public static let defaultLiveModel = "gemini-4-live"
-    public static let defaultVisionModel = "gemini-flash-lite-latest"
+    public static let defaultVisionModel = "gemini-flash-latest"
 
     public static let voices: [String] = [
         "Zephyr", "Puck", "Charon", "Kore", "Fenrir", "Leda", "Orus", "Aoede",
@@ -22,7 +23,8 @@ public struct AiSettingsConfig: Codable, Equatable, Sendable {
         visionModel: String = "",
         voice: String = "",
         language: String = "",
-        customInstructions: String = ""
+        customInstructions: String = "",
+        googleSearch: Bool = true
     ) {
         self.apiKey = apiKey
         self.liveModel = liveModel
@@ -30,6 +32,18 @@ public struct AiSettingsConfig: Codable, Equatable, Sendable {
         self.voice = voice
         self.language = language
         self.customInstructions = customInstructions
+        self.googleSearch = googleSearch
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.apiKey = try c.decodeIfPresent(String.self, forKey: .apiKey) ?? ""
+        self.liveModel = try c.decodeIfPresent(String.self, forKey: .liveModel) ?? ""
+        self.visionModel = try c.decodeIfPresent(String.self, forKey: .visionModel) ?? ""
+        self.voice = try c.decodeIfPresent(String.self, forKey: .voice) ?? ""
+        self.language = try c.decodeIfPresent(String.self, forKey: .language) ?? ""
+        self.customInstructions = try c.decodeIfPresent(String.self, forKey: .customInstructions) ?? ""
+        self.googleSearch = try c.decodeIfPresent(Bool.self, forKey: .googleSearch) ?? true
     }
 
     public var resolvedLiveModel: String { liveModel.isEmpty ? Self.defaultLiveModel : liveModel }
@@ -94,7 +108,7 @@ public final class AiAssistant: @unchecked Sendable {
         }
     }
 
-    public static let systemPrompt = "You are a voice assistant running on smart glasses. Answer briefly and conversationally in the language the user speaks. No markdown or bullet lists. When a question is about what the user sees, call take_photo with the question and answer from its result. When the user asks to take or save a picture, call capture_photo."
+    public static let systemPrompt = "You are a voice assistant running on smart glasses. Answer briefly and conversationally in the language the user speaks. No markdown or bullet lists. When a question requires up-to-date or real-time information (news, stock prices, weather, sports, recent events), use Google Search. When a question is about what the user sees, call take_photo with the question and answer from its result. When the user asks to take or save a picture, call capture_photo."
 
     private let queue = DispatchQueue(label: "com.miglassmod.ai-assistant")
     private let sendToGlasses: (Data) -> Void
@@ -247,7 +261,13 @@ public final class AiAssistant: @unchecked Sendable {
             Task { [weak self] in
                 let response: [String: Any]
                 do {
-                    let text = try await GeminiVisionClient.ask(apiKey: s.apiKey, model: s.resolvedVisionModel, jpeg: jpeg, question: call.question)
+                    let text = try await GeminiVisionClient.ask(
+                        apiKey: s.apiKey,
+                        model: s.resolvedVisionModel,
+                        jpeg: jpeg,
+                        question: call.question,
+                        googleSearch: s.googleSearch
+                    )
                     response = ["result": text]
                 } catch {
                     response = ["error": "Vision failed: \(error.localizedDescription)"]
@@ -301,6 +321,7 @@ public final class AiAssistant: @unchecked Sendable {
                 model: s.resolvedLiveModel,
                 voice: s.voice,
                 systemPrompt: s.systemPrompt(base: Self.systemPrompt),
+                config: GeminiLiveClient.Config(tools: true, googleSearch: s.googleSearch),
                 callbacks: makeCallbacks(forSession: sGen)
             )
             gemini = client
