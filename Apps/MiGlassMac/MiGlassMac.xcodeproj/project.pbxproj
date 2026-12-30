@@ -1,0 +1,441 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		07CFF2065B213DDAAA16BEFC /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CA2456A6434FE29A2119CA11 /* AVFoundation.framework */; };
+		128A47B40143682EE2893997 /* MacDeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F888781A26E48E7892C98416 /* MacDeviceView.swift */; };
+		2303C2124FBA73BF2089C5FA /* XiaoLinkCore in Frameworks */ = {isa = PBXBuildFile; productRef = FFE0DF48D80281364915FF36 /* XiaoLinkCore */; };
+		3B6A973E83E16CDAEF007FB1 /* MacVideoChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDB660069A041AB25F3E46E2 /* MacVideoChatView.swift */; };
+		44E052715552D3787D557A04 /* VideoToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 21069056595251A8D0CC96C6 /* VideoToolbox.framework */; };
+		65D721C25F50B0A4EC2803EC /* MacSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ABE7D62C37E219F9A01390D /* MacSettingsView.swift */; };
+		68FBD66D413CAB4873C08CC1 /* Network.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A9443041963A9AE0FEDC38B1 /* Network.framework */; };
+		7A0E03E73991573CE1EED267 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 41DEF4F35B6BA078B8C0564F /* Assets.xcassets */; };
+		7D8EDD4457515D191C74E25E /* MacAssistantView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD7AAA6B89DC7E6DA6FA4F28 /* MacAssistantView.swift */; };
+		8D03104EAA733BD0ECFE0D61 /* RFCOMMLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70BBA09E2CFA91D8AA56CA6B /* RFCOMMLink.swift */; };
+		B6C0AE9783AFB9AC9CAA65BA /* MiGlassMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1AF1BB1941C21B33F2DCDA9 /* MiGlassMacApp.swift */; };
+		BCD7445B469B5C344316F2DE /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C55EC6CC1DF3297A27B0900 /* AudioToolbox.framework */; };
+		D04F3599C3B7803DE5875855 /* IOBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C3DAFEE5D5517888B483E23D /* IOBluetooth.framework */; };
+		D912935E012ED77FE0019DA0 /* MacTranslateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F46C31C7A993D8EEB0FA790C /* MacTranslateView.swift */; };
+		DB3212C9B3CB8DCABAB4F20F /* MacGalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10EDF1DA38AFED141B0967CE /* MacGalleryView.swift */; };
+		E3A1CE38AFD010CA45806D78 /* AVKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2C70F7A60CD2771C1B512DF8 /* AVKit.framework */; };
+		E6C30424C39033A37B45EC74 /* MacLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BCFFDBF49F9ACA610CD6070 /* MacLogView.swift */; };
+		EDE9ABA4D83BC7612DC43360 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 27057BF3BB92EFC8EE3D11C6 /* InfoPlist.strings */; };
+		F596BAF0FDBB195609026673 /* CoreBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 99A8929B309361317FF555A6 /* CoreBluetooth.framework */; };
+		FCEB1B77E499FF099D07337F /* MacDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BE9C608C194D389C8693E57 /* MacDesignSystem.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0A4084A7FBFF0756F3603032 /* XiaoLinkCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = XiaoLinkCore; path = ../../Packages/XiaoLinkCore; sourceTree = SOURCE_ROOT; };
+		10EDF1DA38AFED141B0967CE /* MacGalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacGalleryView.swift; sourceTree = "<group>"; };
+		21069056595251A8D0CC96C6 /* VideoToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = VideoToolbox.framework; path = System/Library/Frameworks/VideoToolbox.framework; sourceTree = SDKROOT; };
+		2C70F7A60CD2771C1B512DF8 /* AVKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVKit.framework; path = System/Library/Frameworks/AVKit.framework; sourceTree = SDKROOT; };
+		389D019918C0426D2795E067 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		41DEF4F35B6BA078B8C0564F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5BCFFDBF49F9ACA610CD6070 /* MacLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacLogView.swift; sourceTree = "<group>"; };
+		62ABF8A368B018B78413FFE8 /* MiGlassMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MiGlassMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6BE9C608C194D389C8693E57 /* MacDesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacDesignSystem.swift; sourceTree = "<group>"; };
+		6C55EC6CC1DF3297A27B0900 /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT; };
+		70BBA09E2CFA91D8AA56CA6B /* RFCOMMLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RFCOMMLink.swift; sourceTree = "<group>"; };
+		7ABE7D62C37E219F9A01390D /* MacSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSettingsView.swift; sourceTree = "<group>"; };
+		99A8929B309361317FF555A6 /* CoreBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreBluetooth.framework; path = System/Library/Frameworks/CoreBluetooth.framework; sourceTree = SDKROOT; };
+		A1AF1BB1941C21B33F2DCDA9 /* MiGlassMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiGlassMacApp.swift; sourceTree = "<group>"; };
+		A9443041963A9AE0FEDC38B1 /* Network.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Network.framework; path = System/Library/Frameworks/Network.framework; sourceTree = SDKROOT; };
+		C3DAFEE5D5517888B483E23D /* IOBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOBluetooth.framework; path = System/Library/Frameworks/IOBluetooth.framework; sourceTree = SDKROOT; };
+		CA2456A6434FE29A2119CA11 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		DDB660069A041AB25F3E46E2 /* MacVideoChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacVideoChatView.swift; sourceTree = "<group>"; };
+		E1E240E30F816161EF25D527 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		F46C31C7A993D8EEB0FA790C /* MacTranslateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTranslateView.swift; sourceTree = "<group>"; };
+		F888781A26E48E7892C98416 /* MacDeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacDeviceView.swift; sourceTree = "<group>"; };
+		FD7AAA6B89DC7E6DA6FA4F28 /* MacAssistantView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAssistantView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C78A5C9CE6947D561F7EB952 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2303C2124FBA73BF2089C5FA /* XiaoLinkCore in Frameworks */,
+				F596BAF0FDBB195609026673 /* CoreBluetooth.framework in Frameworks */,
+				D04F3599C3B7803DE5875855 /* IOBluetooth.framework in Frameworks */,
+				68FBD66D413CAB4873C08CC1 /* Network.framework in Frameworks */,
+				E3A1CE38AFD010CA45806D78 /* AVKit.framework in Frameworks */,
+				07CFF2065B213DDAAA16BEFC /* AVFoundation.framework in Frameworks */,
+				44E052715552D3787D557A04 /* VideoToolbox.framework in Frameworks */,
+				BCD7445B469B5C344316F2DE /* AudioToolbox.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		11E6ABEA09CD2425C095F3DF /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				6C55EC6CC1DF3297A27B0900 /* AudioToolbox.framework */,
+				CA2456A6434FE29A2119CA11 /* AVFoundation.framework */,
+				2C70F7A60CD2771C1B512DF8 /* AVKit.framework */,
+				99A8929B309361317FF555A6 /* CoreBluetooth.framework */,
+				C3DAFEE5D5517888B483E23D /* IOBluetooth.framework */,
+				A9443041963A9AE0FEDC38B1 /* Network.framework */,
+				21069056595251A8D0CC96C6 /* VideoToolbox.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		35251CBD024C75D53C0C033A /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				0A4084A7FBFF0756F3603032 /* XiaoLinkCore */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		920A43A13EBC5BC8355731EA /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				41DEF4F35B6BA078B8C0564F /* Assets.xcassets */,
+				27057BF3BB92EFC8EE3D11C6 /* InfoPlist.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		B62ABD28CAC04EF3AD5DCDF7 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				FD7AAA6B89DC7E6DA6FA4F28 /* MacAssistantView.swift */,
+				6BE9C608C194D389C8693E57 /* MacDesignSystem.swift */,
+				F888781A26E48E7892C98416 /* MacDeviceView.swift */,
+				10EDF1DA38AFED141B0967CE /* MacGalleryView.swift */,
+				5BCFFDBF49F9ACA610CD6070 /* MacLogView.swift */,
+				7ABE7D62C37E219F9A01390D /* MacSettingsView.swift */,
+				F46C31C7A993D8EEB0FA790C /* MacTranslateView.swift */,
+				DDB660069A041AB25F3E46E2 /* MacVideoChatView.swift */,
+				A1AF1BB1941C21B33F2DCDA9 /* MiGlassMacApp.swift */,
+				70BBA09E2CFA91D8AA56CA6B /* RFCOMMLink.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		ED8574C9A5D9627CAB30B9DE = {
+			isa = PBXGroup;
+			children = (
+				35251CBD024C75D53C0C033A /* Packages */,
+				920A43A13EBC5BC8355731EA /* Resources */,
+				B62ABD28CAC04EF3AD5DCDF7 /* Sources */,
+				11E6ABEA09CD2425C095F3DF /* Frameworks */,
+				FA6FD19C950C0A2646BF4482 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FA6FD19C950C0A2646BF4482 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				62ABF8A368B018B78413FFE8 /* MiGlassMac.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		85CFF9E285EC1F6B76C29A72 /* MiGlassMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EE85EDC8306552341A8F49BA /* Build configuration list for PBXNativeTarget "MiGlassMac" */;
+			buildPhases = (
+				CAE15E345E3B84D6BE949DB1 /* Sources */,
+				5E26DFA4896018B0EBA15171 /* Resources */,
+				C78A5C9CE6947D561F7EB952 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MiGlassMac;
+			packageProductDependencies = (
+				FFE0DF48D80281364915FF36 /* XiaoLinkCore */,
+			);
+			productName = MiGlassMac;
+			productReference = 62ABF8A368B018B78413FFE8 /* MiGlassMac.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5FBC08D26E867FF1899A3288 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					85CFF9E285EC1F6B76C29A72 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = C36C176ABB13704E40140C23 /* Build configuration list for PBXProject "MiGlassMac" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				"zh-Hans",
+			);
+			mainGroup = ED8574C9A5D9627CAB30B9DE;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				08CF2B6568D8DE5BE711EEC8 /* XCLocalSwiftPackageReference "../../Packages/XiaoLinkCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = FA6FD19C950C0A2646BF4482 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				85CFF9E285EC1F6B76C29A72 /* MiGlassMac */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5E26DFA4896018B0EBA15171 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7A0E03E73991573CE1EED267 /* Assets.xcassets in Resources */,
+				EDE9ABA4D83BC7612DC43360 /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		CAE15E345E3B84D6BE949DB1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7D8EDD4457515D191C74E25E /* MacAssistantView.swift in Sources */,
+				FCEB1B77E499FF099D07337F /* MacDesignSystem.swift in Sources */,
+				128A47B40143682EE2893997 /* MacDeviceView.swift in Sources */,
+				DB3212C9B3CB8DCABAB4F20F /* MacGalleryView.swift in Sources */,
+				E6C30424C39033A37B45EC74 /* MacLogView.swift in Sources */,
+				65D721C25F50B0A4EC2803EC /* MacSettingsView.swift in Sources */,
+				D912935E012ED77FE0019DA0 /* MacTranslateView.swift in Sources */,
+				3B6A973E83E16CDAEF007FB1 /* MacVideoChatView.swift in Sources */,
+				B6C0AE9783AFB9AC9CAA65BA /* MiGlassMacApp.swift in Sources */,
+				8D03104EAA733BD0ECFE0D61 /* RFCOMMLink.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		27057BF3BB92EFC8EE3D11C6 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				E1E240E30F816161EF25D527 /* en */,
+				389D019918C0426D2795E067 /* zh-Hans */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		088E56F72F7C796824AC1CB1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openmiglass.mac;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		1D1EBA8701714E578D9E0A9F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		34BCA2861F4158A9380940DE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openmiglass.mac;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		8517812A4C084BE10E521CC1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C36C176ABB13704E40140C23 /* Build configuration list for PBXProject "MiGlassMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1D1EBA8701714E578D9E0A9F /* Debug */,
+				8517812A4C084BE10E521CC1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EE85EDC8306552341A8F49BA /* Build configuration list for PBXNativeTarget "MiGlassMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				34BCA2861F4158A9380940DE /* Debug */,
+				088E56F72F7C796824AC1CB1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		08CF2B6568D8DE5BE711EEC8 /* XCLocalSwiftPackageReference "../../Packages/XiaoLinkCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Packages/XiaoLinkCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		FFE0DF48D80281364915FF36 /* XiaoLinkCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = XiaoLinkCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 5FBC08D26E867FF1899A3288 /* Project object */;
+}

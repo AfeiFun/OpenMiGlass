@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "MiGlass Mac";
+"NSBluetoothAlwaysUsageDescription" = "MiGlass 需要蓝牙权限以连接小米 AI 眼镜。";
+"NSLocalNetworkUsageDescription" = "MiGlass 需要本地网络权限以接收小米 AI 眼镜推送的实时视频流并同步本地照片与视频。";

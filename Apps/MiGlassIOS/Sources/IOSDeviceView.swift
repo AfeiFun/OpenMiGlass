@@ -1,0 +1,552 @@
+import SwiftUI
+import UIKit
+import XiaoLinkCore
+
+struct IOSDeviceView: View {
+    @Bindable var model: GlassesAppModel
+    @Bindable var ble: IOSBleManager
+    @Bindable var autoReconnect: IOSAutoReconnectController
+    @State private var cloudPassword = ""
+    @State private var verifyCode = ""
+    @State private var useEmail2FA = true
+    @State private var showCloudSheet = false
+    @State private var showKeyEditor = false
+    @State private var showAllNearbyDevices = false
+    @State private var previewSnapItem: LocalMediaItem? = nil
+
+    private var recentVisualMedia: [LocalMediaItem] {
+        Array(model.localMedia.filter { $0.kind != .audio }.prefix(8))
+    }
+
+    private var visibleDevices: [DiscoveredBleDevice] {
+        if showAllNearbyDevices { return ble.discoveredDevices }
+        return ble.discoveredDevices.filter { dev in
+            let lower = dev.name.lowercased()
+            return lower.contains("glass")
+                || dev.name.contains("眼镜")
+                || lower.contains("o95")
+                || lower.contains("662d")
+                || dev.id.uuidString == model.blePeripheralId
+        }
+    }
+
+    private var hasRememberedGlasses: Bool {
+        UUID(uuidString: model.blePeripheralId) != nil
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                // 黑曜石钛金属硬件 Hero 卡片
+                Section {
+                    heroBannerCard
+                        .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                        .listRowBackground(Color.clear)
+                }
+
+                // 连接后的快捷硬件控制磁贴
+                if model.isConnected {
+                    Section(L("快捷控制", "Quick Controls")) {
+                        let cols = [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())]
+                        LazyVGrid(columns: cols, spacing: 10) {
+                            IOSActionTile(title: L("远程拍照", "Photo"), icon: "camera.fill") {
+                                model.takePhoto()
+                            }
+                            IOSActionTile(
+                                title: model.isBluetoothSnapping ? L("快拍中…", "Snapping…") : L("蓝牙快拍", "BT Snap"),
+                                icon: "camera.viewfinder",
+                                active: model.isBluetoothSnapping,
+                                activeTint: .blue,
+                                disabled: model.isBluetoothSnapping || model.isSyncingMedia
+                            ) {
+                                model.quickSnapOverBluetooth()
+                            }
+                            IOSActionTile(
+                                title: model.isRecordingVideo ? L("停止录像", "Stop") : L("开始录像", "Video"),
+                                icon: model.isRecordingVideo ? "stop.fill" : "video.fill",
+                                active: model.isRecordingVideo
+                            ) {
+                                model.toggleVideo()
+                            }
+                            IOSActionTile(
+                                title: model.isAudioRecording ? L("停止录音", "Stop Audio") : L("眼镜录音", "Audio"),
+                                icon: model.isAudioRecording ? "stop.circle.fill" : "waveform",
+                                active: model.isAudioRecording
+                            ) {
+                                model.toggleAudioRecording()
+                            }
+                            let wakeDisabled = model.aiPhase == .idle && (
+                                model.isBluetoothSnapping
+                                || model.aiPhotoBusy
+                                || model.isSyncingMedia
+                                || model.isCustomStreaming
+                                || model.videoChat.isActive
+                                || model.isStartingVideoChat
+                                || model.translate.isActive
+                                || model.aiSettings.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            )
+                            IOSActionTile(
+                                title: model.aiPhase == .idle ? L("唤醒助手", "Wake AI") : model.aiPhase.localizedTitle,
+                                icon: model.aiPhase == .idle ? "mic.fill" : "waveform.circle.fill",
+                                active: model.aiPhase != .idle,
+                                activeTint: .purple,
+                                disabled: wakeDisabled
+                            ) {
+                                if model.aiPhase == .idle {
+                                    model.triggerAiWake()
+                                } else {
+                                    model.stopAiAssistant()
+                                }
+                            }
+                            IOSActionTile(title: L("校准时钟", "Clock"), icon: "clock.arrow.circlepath") {
+                                if let cmd = GlassesCommands.catalog.first(where: { $0.key == "set_time" }) {
+                                    model.sendCommand(cmd)
+                                }
+                            }
+                        }
+                        .padding(.vertical, 4)
+
+                        if model.aiPhase != .idle {
+                            HStack(spacing: 8) {
+                                ProgressView().controlSize(.small)
+                                Text(
+                                    model.aiPhase == .listening
+                                        ? L("语音助手聆听中，请直接说话…", "Voice assistant listening — speak now…")
+                                        : (model.aiPhase == .thinking
+                                            ? L("语音助手思考中…", "Voice assistant thinking…")
+                                            : L("语音助手播报回答中…", "Voice assistant speaking…"))
+                                )
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.purple)
+                                Spacer()
+                                Button(L("停止", "Stop"), role: .destructive) {
+                                    model.stopAiAssistant()
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 7)
+                            .background(Color.purple.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                        }
+
+                        if !model.bluetoothSnapStatus.isEmpty {
+                            HStack(spacing: 8) {
+                                if model.isBluetoothSnapping {
+                                    ProgressView().controlSize(.small)
+                                }
+                                Text(model.bluetoothSnapStatus)
+                                    .font(.caption)
+                                    .foregroundStyle(model.bluetoothSnapFailed ? .red : .green)
+                                Spacer()
+                                if let snap = model.lastBluetoothSnapItem, !model.isBluetoothSnapping && !model.bluetoothSnapFailed {
+                                    Button(L("查看", "View")) { previewSnapItem = snap }
+                                        .buttonStyle(.bordered)
+                                        .controlSize(.small)
+                                }
+                            }
+                        }
+
+                        // 直接展示最近蓝牙快拍与已同步照片的真实画面（无需先点「查看」）
+                        if !recentVisualMedia.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(L("最近照片（点击放大）", "Recent Photos (Tap to View)"))
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(.secondary)
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: 8) {
+                                        ForEach(recentVisualMedia) { item in
+                                            Button {
+                                                previewSnapItem = item
+                                            } label: {
+                                                IOSMediaThumbnailView(item: item, pixelSize: 280, cornerRadius: 10)
+                                                    .frame(width: 84, height: 84)
+                                            }
+                                            .buttonStyle(.plain)
+                                        }
+                                    }
+                                    .padding(.vertical, 2)
+                                }
+                            }
+                            .padding(.top, 2)
+                        }
+                    }
+                }
+
+                // 附近眼镜 BLE 连接区
+                Section {
+                    HStack {
+                        HStack(spacing: 6) {
+                            if ble.isScanning { ProgressView().controlSize(.small) }
+                            Text(ble.isScanning ? L("正在搜索附近眼镜…", "Scanning for glasses…") : ble.bluetoothStateText)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if hasRememberedGlasses && !model.isConnected && !model.isConnecting {
+                            Button(L("忘记", "Forget")) {
+                                autoReconnect.pauseByUser(ble: ble)
+                                model.forgetSavedGlasses()
+                                ble.resetSavedCharacteristics()
+                                ble.startScan()
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
+                        Button(ble.isScanning ? L("停止", "Stop") : L("搜索", "Scan")) {
+                            ble.isScanning ? ble.stopScan() : ble.startScan()
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+
+                    if visibleDevices.isEmpty {
+                        VStack(spacing: 6) {
+                            Text(ble.isScanning
+                                 ? L("未发现小米 AI 眼镜，请展开镜腿保持开机", "Looking for Xiaomi AI Glasses… keep temples open")
+                                 : L("暂未发现小米 AI 眼镜，点击「搜索」重新扫描", "No Xiaomi AI Glasses found. Tap Scan to retry"))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                    } else {
+                        ForEach(visibleDevices) { dev in
+                            HStack(spacing: 12) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .fill(dev.isLikelyGlasses ? Color.blue.opacity(0.14) : Color(.tertiarySystemFill))
+                                        .frame(width: 36, height: 36)
+                                    Image(systemName: dev.isLikelyGlasses ? "eyeglasses" : "dot.radiowaves.left.and.right")
+                                        .foregroundStyle(dev.isLikelyGlasses ? .blue : .secondary)
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 6) {
+                                        Text(dev.name).font(.subheadline.weight(.semibold))
+                                        if dev.alreadyConnectedBySystem {
+                                            IOSStatusPill(text: L("系统已连", "System"), tint: .green)
+                                        }
+                                    }
+                                    let rssiText = dev.alreadyConnectedBySystem ? L("系统已连接", "System connected") : L("信号 \(dev.rssi) dBm", "RSSI \(dev.rssi) dBm")
+                                    Text(rssiText)
+                                        .font(.caption.monospaced())
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if model.isConnected && dev.isLikelyGlasses {
+                                    IOSStatusPill(text: L("已连接", "Connected"), dotColor: .green, tint: .green)
+                                } else {
+                                    Button(L("连接", "Connect")) {
+                                        autoReconnect.resumeByUser()
+                                        let link = ble.makeBluetoothLink(for: dev.id, name: dev.name)
+                                        model.connect(using: link)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.small)
+                                    .disabled(!model.isValidEncryptKey || model.isConnecting)
+                                }
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
+
+                    if !ble.discoveredDevices.isEmpty {
+                        Toggle(L("显示其他附近蓝牙设备", "Show other nearby Bluetooth devices"), isOn: $showAllNearbyDevices)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text(L("附近眼镜", "Nearby Glasses"))
+                } footer: {
+                    Text(L("连接前请先关闭官方「小米眼镜」App 避免抢占；首次连接如弹出系统蓝牙配对框请点「配对」。",
+                           "Close the official Mi Glasses app before connecting. Tap Pair if iOS shows a Bluetooth pairing prompt."))
+                }
+
+                // 密钥与小米云区（已就绪时折叠，避免页面杂乱）
+                Section(L("小米云与连接密钥", "Xiaomi Cloud & Key")) {
+                    HStack {
+                        if model.isValidEncryptKey {
+                            Label(
+                                L("密钥已就绪（\(model.encryptKeyHex.trimmingCharacters(in: .whitespacesAndNewlines).count / 2) 字节）",
+                                  "Key Ready (\(model.encryptKeyHex.trimmingCharacters(in: .whitespacesAndNewlines).count / 2) B)"),
+                                systemImage: "lock.shield.fill"
+                            )
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.green)
+                        } else {
+                            Label(L("尚未配置 encrypt_key", "Missing encrypt_key"), systemImage: "key.fill")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.orange)
+                        }
+                        Spacer()
+                        Button(model.isCloudLoggedIn ? L("小米云账号", "Cloud Account") : L("小米云获取", "Xiaomi Cloud")) {
+                            showCloudSheet = true
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                    }
+
+                    if !model.cloudStatus.isEmpty {
+                        Text(model.cloudStatus)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    if showKeyEditor || !model.isValidEncryptKey {
+                        SecureField(L("或手动粘贴 32 位十六进制密钥", "Or paste 32-char hex key"), text: $model.encryptKeyHex)
+                            .font(.callout.monospaced())
+                            .textInputAutocapitalization(.never)
+                        if !model.encryptKeyHex.isEmpty && !model.isValidEncryptKey {
+                            Text(L("密钥格式无效（需至少 16 字节 / 32 位十六进制字符）", "Invalid key format (at least 16 bytes / 32 hex chars)"))
+                                .font(.caption)
+                                .foregroundStyle(.red)
+                        }
+                    }
+
+                    if model.isValidEncryptKey {
+                        Button(showKeyEditor ? L("收起密钥编辑", "Hide Key Editor") : L("手动编辑密钥", "Edit Key Manually")) {
+                            withAnimation { showKeyEditor.toggle() }
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .navigationTitle("MiGlass")
+            .onAppear {
+                showKeyEditor = !model.isValidEncryptKey
+                if !model.isConnected && !ble.isScanning {
+                    ble.startScan()
+                }
+            }
+            .onChange(of: model.isConnected) { _, connected in
+                if connected && ble.isScanning {
+                    ble.stopScan()
+                }
+            }
+            .onChange(of: model.isValidEncryptKey) { _, valid in
+                if valid { showKeyEditor = false }
+            }
+            .sheet(isPresented: $showCloudSheet) {
+                cloudLoginSheet
+            }
+            .sheet(item: $previewSnapItem) { item in
+                IOSMediaViewerSheet(model: model, item: item)
+            }
+        }
+    }
+
+    private var heroBannerCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 14) {
+                IOSGlassesArtworkView(size: 66, cornerRadius: 16, glowing: model.isConnected)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Text(L("小米 AI 眼镜", "Xiaomi AI Glasses"))
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                        Text("O95")
+                            .font(.caption2.monospaced().bold())
+                            .foregroundStyle(.white.opacity(0.75))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(.white.opacity(0.12), in: Capsule())
+                    }
+                    HStack(spacing: 6) {
+                        let unconfigured = !model.isConnected && !model.isConnecting && !hasRememberedGlasses && !model.isValidEncryptKey
+                        let statusText = unconfigured ? L("尚未配对", "Not Paired") : model.connectionState.localizedTitle
+                        IOSStatusPill(
+                            text: statusText,
+                            dotColor: model.isConnected ? .green : (model.isConnecting ? .orange : .white.opacity(0.45)),
+                            tint: model.isConnected ? .green : (model.isConnecting ? .orange : .secondary),
+                            onDarkSurface: true
+                        )
+                        if let bat = model.batteryPercent {
+                            IOSStatusPill(
+                                text: "\(bat)%",
+                                systemImage: bat <= 15 ? "battery.25percent" : "battery.75percent",
+                                tint: bat <= 15 ? .red : .secondary,
+                                onDarkSurface: true
+                            )
+                        }
+                    }
+                }
+                Spacer(minLength: 4)
+            }
+
+            if !model.isConnected && !model.isConnecting && !model.isValidEncryptKey {
+                Text(L("先点下方「小米云获取」拉取密钥，再点击附近眼镜一键连接。",
+                       "Tap Xiaomi Cloud below to fetch your key, then connect to nearby glasses."))
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.72))
+            } else if !model.connectionDetail.isEmpty && model.connectionDetail != model.connectionState.localizedTitle {
+                Text(model.connectionDetail)
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.7))
+                    .lineLimit(2)
+            }
+
+            HStack(spacing: 10) {
+                if model.isConnected || model.isConnecting {
+                    Button {
+                        autoReconnect.pauseByUser(ble: ble)
+                        model.disconnect()
+                    } label: {
+                        Label(model.isConnecting ? L("取消连接", "Cancel") : L("断开连接", "Disconnect"), systemImage: "xmark.circle.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 9)
+                            .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.24), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                } else if model.isValidEncryptKey {
+                    Button {
+                        connectPrimary()
+                    } label: {
+                        Label(L("连接眼镜", "Connect Glasses"), systemImage: "bolt.horizontal.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 9)
+                            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(visibleDevices.isEmpty && !hasRememberedGlasses)
+                    .opacity((visibleDevices.isEmpty && !hasRememberedGlasses) ? 0.5 : 1)
+                }
+            }
+        }
+        .padding(16)
+        .background {
+            ZStack {
+                IOSTheme.heroGradient
+                RadialGradient(
+                    colors: [(model.isConnected ? Color.green : Color.blue).opacity(0.25), .clear],
+                    center: UnitPoint(x: 0.16, y: 0.35),
+                    startRadius: 8,
+                    endRadius: 180
+                )
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(.white.opacity(0.15), lineWidth: 1)
+        )
+    }
+
+    private func connectPrimary() {
+        autoReconnect.resumeByUser()
+        if let first = visibleDevices.first {
+            let link = ble.makeBluetoothLink(for: first.id, name: first.name)
+            model.connect(using: link)
+            return
+        }
+        if let savedUUID = UUID(uuidString: model.blePeripheralId) {
+            let name = ble.retrievePeripheralName(id: savedUUID) ?? "Xiaomi AI Glasses"
+            let link = ble.makeBluetoothLink(for: savedUUID, name: name)
+            model.connect(using: link)
+        }
+    }
+
+    private var cloudLoginSheet: some View {
+        NavigationStack {
+            Form {
+                if model.isCloudLoggedIn {
+                    Section(L("已登录小米账号", "Signed In")) {
+                        LabeledContent("Xiaomi ID", value: model.cloudLoggedInUserId)
+                        if !model.cloudAccount.isEmpty {
+                            LabeledContent(L("账号", "Account"), value: model.cloudAccount)
+                        }
+                        Button(model.cloudBusy ? L("刷新中…", "Refreshing…") : L("免密刷新设备列表", "Refresh Devices")) {
+                            model.cloudLogin(password: "")
+                        }
+                        .disabled(model.cloudBusy)
+                        Button(L("退出登录", "Sign Out"), role: .destructive) {
+                            model.cloudLogout()
+                        }
+                    }
+                } else {
+                    Section(L("登录小米账号拉取 encrypt_key", "Sign In to Fetch encrypt_key")) {
+                        TextField(L("邮箱 / 手机号 / 小米 ID", "Email / Phone / Xiaomi ID"), text: $model.cloudAccount)
+                            .textInputAutocapitalization(.never)
+                        SecureField(L("密码", "Password"), text: $cloudPassword)
+                        Button(model.cloudBusy ? L("登录中…", "Signing In…") : L("登录并拉取密钥", "Sign In & Fetch Key")) {
+                            let p = cloudPassword
+                            cloudPassword = ""
+                            model.cloudLogin(password: p)
+                        }
+                        .disabled(model.cloudBusy || model.cloudAccount.isEmpty)
+                    }
+                }
+
+                if let need = model.cloudNeeds2FA {
+                    Section(L("二次验证", "Two-Factor Verification")) {
+                        if need.email && need.sms {
+                            Picker(L("验证方式", "Method"), selection: $useEmail2FA) {
+                                Text(L("邮箱", "Email")).tag(true)
+                                Text(L("短信", "SMS")).tag(false)
+                            }
+                            .pickerStyle(.segmented)
+                        }
+                        let emailFlag = (need.email && need.sms) ? useEmail2FA : need.email
+                        Button(model.cloudCodeSent ? L("重新发送验证码", "Resend Code") : L("发送验证码", "Send Code")) {
+                            model.cloudSendCode(email: emailFlag)
+                        }
+                        if model.cloudCodeSent {
+                            TextField(L("输入验证码", "Verification Code"), text: $verifyCode)
+                                .keyboardType(.numberPad)
+                            Button(L("提交验证", "Verify")) {
+                                let c = verifyCode
+                                verifyCode = ""
+                                model.cloudVerifyCode(email: emailFlag, code: c)
+                            }
+                        }
+                    }
+                }
+
+                if !model.cloudStatus.isEmpty {
+                    Section(L("状态", "Status")) {
+                        Text(model.cloudStatus).font(.footnote)
+                    }
+                }
+
+                if !model.cloudDevices.isEmpty {
+                    Section(L("已绑定设备（点击使用）", "Bound Devices (Tap to Use)")) {
+                        ForEach(model.cloudDevices) { dev in
+                            let isApplied = !dev.encryptKey.isEmpty
+                                && model.encryptKeyHex.caseInsensitiveCompare(dev.encryptKey) == .orderedSame
+                            Button {
+                                model.useCloudDevice(dev)
+                                showCloudSheet = false
+                            } label: {
+                                HStack {
+                                    VStack(alignment: .leading) {
+                                        Text(dev.name.isEmpty ? dev.model : dev.name)
+                                            .foregroundStyle(.primary)
+                                        Text("\(dev.model) · \(dev.mac)")
+                                            .font(.caption.monospaced())
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    if isApplied {
+                                        IOSStatusPill(text: L("已应用", "Applied"), systemImage: "checkmark", tint: .green)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle(L("小米云取密钥", "Xiaomi Cloud Key"))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("关闭", "Close")) { showCloudSheet = false }
+                }
+            }
+        }
+    }
+}

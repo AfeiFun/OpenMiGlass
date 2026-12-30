@@ -1,0 +1,566 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0A87C041AD7987C769967E27 /* CoreBluetooth.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7C8E751B7B9E5EFDA9A8CB02 /* CoreBluetooth.framework */; };
+		0DA6FE343395598F5E59CE79 /* Photos.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F487702538B43A479DE4A697 /* Photos.framework */; };
+		2B50BC2470C94002F10CF9A0 /* Network.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C013A6971F02FEF6F8735B3C /* Network.framework */; };
+		2BF92D4B759AAF771F761A2D /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0A44ACDD53EFA08B976020BE /* NetworkExtension.framework */; };
+		333E66A66A5474200EAC10B2 /* XiaoLinkCore in Frameworks */ = {isa = PBXBuildFile; productRef = 1D32E5E0577721E24228CA42 /* XiaoLinkCore */; };
+		33DFB1AC646B5089667DDCF7 /* IOSTranslateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE78073596BDCAA40B1198D1 /* IOSTranslateView.swift */; };
+		34CD1B00062B257B22F0E2C0 /* IOSMoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F890F16C2A7A6F2036104283 /* IOSMoreView.swift */; };
+		368D6263D4682F6404C9A0FB /* IOSDeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 698C1702AFAFDBE8899587C3 /* IOSDeviceView.swift */; };
+		3FBA39142007BC2416E14574 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 63A3606D3A1EA84A6E2A3D3C /* AudioToolbox.framework */; };
+		418376F74D993EC5B5359164 /* MiGlassRealDeviceUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E874F5FE43C2291DCA6266A /* MiGlassRealDeviceUITests.swift */; };
+		470D3421BD441118630A6671 /* MiGlassIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A09D041A2049900F72A925F /* MiGlassIOSApp.swift */; };
+		4A778C0199306F8BE05D5F7C /* BLEGattLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF374AC9ECCE4A6742CAEDAD /* BLEGattLink.swift */; };
+		564B6C37F5BCDD34225435C2 /* VideoToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 990EA495CACAA12CB7F5BAB5 /* VideoToolbox.framework */; };
+		60356DF657A80465964BC672 /* IOSVideoChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 786BE43F6D0C103E705CB546 /* IOSVideoChatView.swift */; };
+		72A79CE8C3A48587A82EF31B /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = FA8ED205E4AFA4F760A4CC62 /* InfoPlist.strings */; };
+		9A32B92CF739CA89AEB7F2AA /* IOSGalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F8F09F77BEB321740F29E9C /* IOSGalleryView.swift */; };
+		A6786F9F634F20FE134E5E62 /* AVKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4BCF6B61651696FA73E22934 /* AVKit.framework */; };
+		A7CC16CDE0F8FB583C891CD2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5D4AF9D67B5303B9EF76CCDB /* Assets.xcassets */; };
+		B10D11BBC20E24930C7C25F3 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CF71171724655538E8DEFCC1 /* AVFoundation.framework */; };
+		B16688CFB888D8DCA4C424E9 /* IOSBleInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2BA23CBF65F943A1BFD9048 /* IOSBleInspectorView.swift */; };
+		D9DDB730AB48966CA705A0FA /* IOSDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3FB7AF2F57EEEA39105ACFE /* IOSDesignSystem.swift */; };
+		E29D295C6093167B0EABB2D5 /* IOSAudioRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84F2AA36280BC0BF8ACA13F3 /* IOSAudioRoute.swift */; };
+		E470381F8E033AEAF221BDCF /* IOSThumbnailCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC4EE290972CEA5E47C95710 /* IOSThumbnailCache.swift */; };
+		F068687D9673232483DEA07B /* IOSAssistantView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A60E043AD525A62A5B1FDDA /* IOSAssistantView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		DC5E6B64A449F917B85E5989 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9C535F8EDD6CA8B7E35BCBA6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FE04BDCA51B9009E23B62FF2;
+			remoteInfo = MiGlassIOS;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0A44ACDD53EFA08B976020BE /* NetworkExtension.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = NetworkExtension.framework; path = System/Library/Frameworks/NetworkExtension.framework; sourceTree = SDKROOT; };
+		0F95439A368D8E932DCBFC55 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		1A85D46B7D700BBEBE1A51AB /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		3A09D041A2049900F72A925F /* MiGlassIOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiGlassIOSApp.swift; sourceTree = "<group>"; };
+		4678151A88D72024DE010585 /* XiaoLinkCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = XiaoLinkCore; path = ../../Packages/XiaoLinkCore; sourceTree = SOURCE_ROOT; };
+		4BCF6B61651696FA73E22934 /* AVKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVKit.framework; path = System/Library/Frameworks/AVKit.framework; sourceTree = SDKROOT; };
+		5D4AF9D67B5303B9EF76CCDB /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		63A3606D3A1EA84A6E2A3D3C /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT; };
+		698C1702AFAFDBE8899587C3 /* IOSDeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSDeviceView.swift; sourceTree = "<group>"; };
+		786BE43F6D0C103E705CB546 /* IOSVideoChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSVideoChatView.swift; sourceTree = "<group>"; };
+		7A60E043AD525A62A5B1FDDA /* IOSAssistantView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSAssistantView.swift; sourceTree = "<group>"; };
+		7C8E751B7B9E5EFDA9A8CB02 /* CoreBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreBluetooth.framework; path = System/Library/Frameworks/CoreBluetooth.framework; sourceTree = SDKROOT; };
+		7F8F09F77BEB321740F29E9C /* IOSGalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSGalleryView.swift; sourceTree = "<group>"; };
+		84F2AA36280BC0BF8ACA13F3 /* IOSAudioRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSAudioRoute.swift; sourceTree = "<group>"; };
+		888E6A51D49E3B29C9EB9CF6 /* MiGlassIOSUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MiGlassIOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8E874F5FE43C2291DCA6266A /* MiGlassRealDeviceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiGlassRealDeviceUITests.swift; sourceTree = "<group>"; };
+		990EA495CACAA12CB7F5BAB5 /* VideoToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = VideoToolbox.framework; path = System/Library/Frameworks/VideoToolbox.framework; sourceTree = SDKROOT; };
+		C013A6971F02FEF6F8735B3C /* Network.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Network.framework; path = System/Library/Frameworks/Network.framework; sourceTree = SDKROOT; };
+		C2BA23CBF65F943A1BFD9048 /* IOSBleInspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSBleInspectorView.swift; sourceTree = "<group>"; };
+		C3FB7AF2F57EEEA39105ACFE /* IOSDesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSDesignSystem.swift; sourceTree = "<group>"; };
+		CF71171724655538E8DEFCC1 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		DC4EE290972CEA5E47C95710 /* IOSThumbnailCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSThumbnailCache.swift; sourceTree = "<group>"; };
+		E6F1180466D232DC195EFB63 /* MiGlassIOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MiGlassIOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EF374AC9ECCE4A6742CAEDAD /* BLEGattLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEGattLink.swift; sourceTree = "<group>"; };
+		F31EDE90AB796C94E0F0338B /* MiGlassIOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MiGlassIOS.entitlements; sourceTree = "<group>"; };
+		F487702538B43A479DE4A697 /* Photos.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Photos.framework; path = System/Library/Frameworks/Photos.framework; sourceTree = SDKROOT; };
+		F890F16C2A7A6F2036104283 /* IOSMoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSMoreView.swift; sourceTree = "<group>"; };
+		FE78073596BDCAA40B1198D1 /* IOSTranslateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSTranslateView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		890C92DC7277377F23C1FF58 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				333E66A66A5474200EAC10B2 /* XiaoLinkCore in Frameworks */,
+				0A87C041AD7987C769967E27 /* CoreBluetooth.framework in Frameworks */,
+				A6786F9F634F20FE134E5E62 /* AVKit.framework in Frameworks */,
+				0DA6FE343395598F5E59CE79 /* Photos.framework in Frameworks */,
+				B10D11BBC20E24930C7C25F3 /* AVFoundation.framework in Frameworks */,
+				2B50BC2470C94002F10CF9A0 /* Network.framework in Frameworks */,
+				2BF92D4B759AAF771F761A2D /* NetworkExtension.framework in Frameworks */,
+				564B6C37F5BCDD34225435C2 /* VideoToolbox.framework in Frameworks */,
+				3FBA39142007BC2416E14574 /* AudioToolbox.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		02F061AC5A2CE6C6D38D16EF /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				5D4AF9D67B5303B9EF76CCDB /* Assets.xcassets */,
+				F31EDE90AB796C94E0F0338B /* MiGlassIOS.entitlements */,
+				FA8ED205E4AFA4F760A4CC62 /* InfoPlist.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		1EA0212015E74145E23A406C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				E6F1180466D232DC195EFB63 /* MiGlassIOS.app */,
+				888E6A51D49E3B29C9EB9CF6 /* MiGlassIOSUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		2AFA7411D0ABDF68AABB4889 = {
+			isa = PBXGroup;
+			children = (
+				B449E3EC1FAC0AAEE16BAC63 /* Packages */,
+				02F061AC5A2CE6C6D38D16EF /* Resources */,
+				37524DF331A92AFE2978E6CD /* Sources */,
+				950641348621605E8830465A /* UITests */,
+				6D3705935504A1DECE6CAD1D /* Frameworks */,
+				1EA0212015E74145E23A406C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		37524DF331A92AFE2978E6CD /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				EF374AC9ECCE4A6742CAEDAD /* BLEGattLink.swift */,
+				7A60E043AD525A62A5B1FDDA /* IOSAssistantView.swift */,
+				84F2AA36280BC0BF8ACA13F3 /* IOSAudioRoute.swift */,
+				C2BA23CBF65F943A1BFD9048 /* IOSBleInspectorView.swift */,
+				C3FB7AF2F57EEEA39105ACFE /* IOSDesignSystem.swift */,
+				698C1702AFAFDBE8899587C3 /* IOSDeviceView.swift */,
+				7F8F09F77BEB321740F29E9C /* IOSGalleryView.swift */,
+				F890F16C2A7A6F2036104283 /* IOSMoreView.swift */,
+				DC4EE290972CEA5E47C95710 /* IOSThumbnailCache.swift */,
+				FE78073596BDCAA40B1198D1 /* IOSTranslateView.swift */,
+				786BE43F6D0C103E705CB546 /* IOSVideoChatView.swift */,
+				3A09D041A2049900F72A925F /* MiGlassIOSApp.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		6D3705935504A1DECE6CAD1D /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				63A3606D3A1EA84A6E2A3D3C /* AudioToolbox.framework */,
+				CF71171724655538E8DEFCC1 /* AVFoundation.framework */,
+				4BCF6B61651696FA73E22934 /* AVKit.framework */,
+				7C8E751B7B9E5EFDA9A8CB02 /* CoreBluetooth.framework */,
+				C013A6971F02FEF6F8735B3C /* Network.framework */,
+				0A44ACDD53EFA08B976020BE /* NetworkExtension.framework */,
+				F487702538B43A479DE4A697 /* Photos.framework */,
+				990EA495CACAA12CB7F5BAB5 /* VideoToolbox.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		950641348621605E8830465A /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				8E874F5FE43C2291DCA6266A /* MiGlassRealDeviceUITests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		B449E3EC1FAC0AAEE16BAC63 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				4678151A88D72024DE010585 /* XiaoLinkCore */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		11BE1BF16A4F845279A3BC84 /* MiGlassIOSUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DB632E71CA6809D0273981C1 /* Build configuration list for PBXNativeTarget "MiGlassIOSUITests" */;
+			buildPhases = (
+				78A15F33DAA7C0BF207BD4C1 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AFD26D77EE89FA7701113AA5 /* PBXTargetDependency */,
+			);
+			name = MiGlassIOSUITests;
+			packageProductDependencies = (
+			);
+			productName = MiGlassIOSUITests;
+			productReference = 888E6A51D49E3B29C9EB9CF6 /* MiGlassIOSUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		FE04BDCA51B9009E23B62FF2 /* MiGlassIOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0ED0D66DBCB31D896D77800B /* Build configuration list for PBXNativeTarget "MiGlassIOS" */;
+			buildPhases = (
+				A77F6EFC37A7433EA8E4F700 /* Sources */,
+				CB68BB92E2C51E64A6E38B01 /* Resources */,
+				890C92DC7277377F23C1FF58 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MiGlassIOS;
+			packageProductDependencies = (
+				1D32E5E0577721E24228CA42 /* XiaoLinkCore */,
+			);
+			productName = MiGlassIOS;
+			productReference = E6F1180466D232DC195EFB63 /* MiGlassIOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		9C535F8EDD6CA8B7E35BCBA6 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					11BE1BF16A4F845279A3BC84 = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = FE04BDCA51B9009E23B62FF2;
+					};
+					FE04BDCA51B9009E23B62FF2 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 723FA6DCC2F3BF64379FF8CD /* Build configuration list for PBXProject "MiGlassIOS" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				"zh-Hans",
+			);
+			mainGroup = 2AFA7411D0ABDF68AABB4889;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				66C3337D42CEF7E809059D36 /* XCLocalSwiftPackageReference "../../Packages/XiaoLinkCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 1EA0212015E74145E23A406C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FE04BDCA51B9009E23B62FF2 /* MiGlassIOS */,
+				11BE1BF16A4F845279A3BC84 /* MiGlassIOSUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CB68BB92E2C51E64A6E38B01 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A7CC16CDE0F8FB583C891CD2 /* Assets.xcassets in Resources */,
+				72A79CE8C3A48587A82EF31B /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		78A15F33DAA7C0BF207BD4C1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				418376F74D993EC5B5359164 /* MiGlassRealDeviceUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A77F6EFC37A7433EA8E4F700 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4A778C0199306F8BE05D5F7C /* BLEGattLink.swift in Sources */,
+				F068687D9673232483DEA07B /* IOSAssistantView.swift in Sources */,
+				E29D295C6093167B0EABB2D5 /* IOSAudioRoute.swift in Sources */,
+				B16688CFB888D8DCA4C424E9 /* IOSBleInspectorView.swift in Sources */,
+				D9DDB730AB48966CA705A0FA /* IOSDesignSystem.swift in Sources */,
+				368D6263D4682F6404C9A0FB /* IOSDeviceView.swift in Sources */,
+				9A32B92CF739CA89AEB7F2AA /* IOSGalleryView.swift in Sources */,
+				34CD1B00062B257B22F0E2C0 /* IOSMoreView.swift in Sources */,
+				E470381F8E033AEAF221BDCF /* IOSThumbnailCache.swift in Sources */,
+				33DFB1AC646B5089667DDCF7 /* IOSTranslateView.swift in Sources */,
+				60356DF657A80465964BC672 /* IOSVideoChatView.swift in Sources */,
+				470D3421BD441118630A6671 /* MiGlassIOSApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AFD26D77EE89FA7701113AA5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FE04BDCA51B9009E23B62FF2 /* MiGlassIOS */;
+			targetProxy = DC5E6B64A449F917B85E5989 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		FA8ED205E4AFA4F760A4CC62 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				0F95439A368D8E932DCBFC55 /* en */,
+				1A85D46B7D700BBEBE1A51AB /* zh-Hans */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		8ACE9AFC8E8B5B8A170F83AF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openmiglass.ios.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = MiGlassIOS;
+			};
+			name = Debug;
+		};
+		8F0A6F647374A8BD97F623D5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/MiGlassIOS.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openmiglass.ios;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D77E3716464F570C9ED31718 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		DE86C4A8B67B016F85C74467 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Resources/MiGlassIOS.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openmiglass.ios;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		E35E5808D96934718531CAAF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		F336B7F511A5C1C8FFDD996E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.openmiglass.ios.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = MiGlassIOS;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0ED0D66DBCB31D896D77800B /* Build configuration list for PBXNativeTarget "MiGlassIOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8F0A6F647374A8BD97F623D5 /* Debug */,
+				DE86C4A8B67B016F85C74467 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		723FA6DCC2F3BF64379FF8CD /* Build configuration list for PBXProject "MiGlassIOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D77E3716464F570C9ED31718 /* Debug */,
+				E35E5808D96934718531CAAF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		DB632E71CA6809D0273981C1 /* Build configuration list for PBXNativeTarget "MiGlassIOSUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8ACE9AFC8E8B5B8A170F83AF /* Debug */,
+				F336B7F511A5C1C8FFDD996E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		66C3337D42CEF7E809059D36 /* XCLocalSwiftPackageReference "../../Packages/XiaoLinkCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../Packages/XiaoLinkCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1D32E5E0577721E24228CA42 /* XiaoLinkCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = XiaoLinkCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 9C535F8EDD6CA8B7E35BCBA6 /* Project object */;
+}

@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "MiGlass Mac";
+"NSBluetoothAlwaysUsageDescription" = "MiGlass needs Bluetooth access to connect to your Xiaomi AI Glasses.";
+"NSLocalNetworkUsageDescription" = "MiGlass needs local network access to receive live video and sync local photos and videos from your Xiaomi AI Glasses.";
