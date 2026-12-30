@@ -28,6 +28,7 @@
 		B10D11BBC20E24930C7C25F3 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CF71171724655538E8DEFCC1 /* AVFoundation.framework */; };
 		B16688CFB888D8DCA4C424E9 /* IOSBleInspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2BA23CBF65F943A1BFD9048 /* IOSBleInspectorView.swift */; };
 		D9DDB730AB48966CA705A0FA /* IOSDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3FB7AF2F57EEEA39105ACFE /* IOSDesignSystem.swift */; };
+		DE5F43BC6AC64625C9E8F907 /* IOSHandoffController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81EEB36D8DB800A3FCEFAD28 /* IOSHandoffController.swift */; };
 		E29D295C6093167B0EABB2D5 /* IOSAudioRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84F2AA36280BC0BF8ACA13F3 /* IOSAudioRoute.swift */; };
 		E470381F8E033AEAF221BDCF /* IOSThumbnailCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC4EE290972CEA5E47C95710 /* IOSThumbnailCache.swift */; };
 		F068687D9673232483DEA07B /* IOSAssistantView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A60E043AD525A62A5B1FDDA /* IOSAssistantView.swift */; };
@@ -57,6 +58,7 @@
 		7A60E043AD525A62A5B1FDDA /* IOSAssistantView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSAssistantView.swift; sourceTree = "<group>"; };
 		7C8E751B7B9E5EFDA9A8CB02 /* CoreBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreBluetooth.framework; path = System/Library/Frameworks/CoreBluetooth.framework; sourceTree = SDKROOT; };
 		7F8F09F77BEB321740F29E9C /* IOSGalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSGalleryView.swift; sourceTree = "<group>"; };
+		81EEB36D8DB800A3FCEFAD28 /* IOSHandoffController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSHandoffController.swift; sourceTree = "<group>"; };
 		84F2AA36280BC0BF8ACA13F3 /* IOSAudioRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSAudioRoute.swift; sourceTree = "<group>"; };
 		888E6A51D49E3B29C9EB9CF6 /* MiGlassIOSUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MiGlassIOSUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8E874F5FE43C2291DCA6266A /* MiGlassRealDeviceUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiGlassRealDeviceUITests.swift; sourceTree = "<group>"; };
@@ -135,6 +137,7 @@
 				C3FB7AF2F57EEEA39105ACFE /* IOSDesignSystem.swift */,
 				698C1702AFAFDBE8899587C3 /* IOSDeviceView.swift */,
 				7F8F09F77BEB321740F29E9C /* IOSGalleryView.swift */,
+				81EEB36D8DB800A3FCEFAD28 /* IOSHandoffController.swift */,
 				F890F16C2A7A6F2036104283 /* IOSMoreView.swift */,
 				DC4EE290972CEA5E47C95710 /* IOSThumbnailCache.swift */,
 				FE78073596BDCAA40B1198D1 /* IOSTranslateView.swift */,
@@ -290,6 +293,7 @@
 				D9DDB730AB48966CA705A0FA /* IOSDesignSystem.swift in Sources */,
 				368D6263D4682F6404C9A0FB /* IOSDeviceView.swift in Sources */,
 				9A32B92CF739CA89AEB7F2AA /* IOSGalleryView.swift in Sources */,
+				DE5F43BC6AC64625C9E8F907 /* IOSHandoffController.swift in Sources */,
 				34CD1B00062B257B22F0E2C0 /* IOSMoreView.swift in Sources */,
 				E470381F8E033AEAF221BDCF /* IOSThumbnailCache.swift in Sources */,
 				33DFB1AC646B5089667DDCF7 /* IOSTranslateView.swift in Sources */,

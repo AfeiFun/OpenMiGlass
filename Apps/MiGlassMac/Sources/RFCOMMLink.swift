@@ -142,6 +142,7 @@ public final class RFCOMMLink: NSObject, BluetoothLink, @unchecked Sendable {
         let devices = (sameName.isEmpty ? glasses : sameName)
             .compactMap { IOBluetoothDevice(addressString: $0.address.replacingOccurrences(of: ":", with: "-")) }
         guard !devices.isEmpty else { return nil }
+        classicConnectTarget.closesOnConnect = false
         if devices.contains(where: { $0.isConnected() }) { return true }
 
         // 传入 target 才是异步连接；不传会在主线程阻塞到寻呼超时
@@ -153,6 +154,33 @@ public final class RFCOMMLink: NSObject, BluetoothLink, @unchecked Sendable {
         return false
     }
 
+    /// 断开已配对眼镜的系统级经典蓝牙基带，让眼镜可以被另一台设备接管。只处理已配对的眼镜，不会误断耳机等设备。
+    /// 在已连接的设备里按「地址 → 设备名 → 全部疑似眼镜」匹配。返回 true 表示已确认本机不再持有眼镜的经典链路
+    @MainActor
+    public static func releaseClassicLink(name: String? = nil, address: String? = nil, maxWaitSeconds: Double = 1.5) async -> Bool {
+        // 唤起请求可能仍在寻呼：让它迟到连上时立刻断开，避免让出之后又把眼镜抢回来
+        classicConnectTarget.closesOnConnect = true
+
+        let connected = pairedDevices().filter(\.isConnected)
+        let glasses = connected.filter(\.isLikelyGlasses)
+        let normalized = (address ?? "").trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "-", with: ":").uppercased()
+        var matched = connected.filter { $0.address == normalized }
+        if matched.isEmpty, let name {
+            matched = glasses.filter { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+        }
+        if matched.isEmpty { matched = glasses }
+
+        let devices = matched.compactMap { IOBluetoothDevice(addressString: $0.address.replacingOccurrences(of: ":", with: "-")) }
+        for device in devices { _ = device.closeConnection() }
+
+        let deadline = ContinuousClock.now + .seconds(maxWaitSeconds)
+        while devices.contains(where: { $0.isConnected() }) {
+            guard ContinuousClock.now < deadline else { return false }
+            do { try await Task.sleep(for: .milliseconds(100)) } catch { return false }
+        }
+        return true
+    }
+
     /// 全程持有：回调可能晚于 wakeClassicLink 返回
     private static let classicConnectTarget = ClassicConnectTarget()
 
@@ -160,7 +188,7 @@ public final class RFCOMMLink: NSObject, BluetoothLink, @unchecked Sendable {
         onBytes: @escaping @Sendable (Data) -> Void,
         onClosed: @escaping @Sendable (Swift.Error?) -> Void
     ) async throws {
-        try await MainActor.run {
+        await MainActor.run {
             self.onBytes = onBytes
             self.onClosed = onClosed
             self.isClosed = false
@@ -502,7 +530,15 @@ extension RFCOMMLink: IOBluetoothRFCOMMChannelDelegate {
 
 /// IOBluetoothDevice.openConnection(_:) 要求 target 实现的回调；结果由调用方轮询 isConnected() 得到
 private final class ClassicConnectTarget: NSObject {
-    @objc func connectionComplete(_ device: IOBluetoothDevice!, status: IOReturn) {}
+    /// 眼镜已让出：迟到的连接一旦建立就立即断开（仅在主线程读写）
+    var closesOnConnect = false
+
+    @objc func connectionComplete(_ device: IOBluetoothDevice!, status: IOReturn) {
+        DispatchQueue.main.async { [self] in
+            guard closesOnConnect, status == kIOReturnSuccess else { return }
+            _ = device?.closeConnection()
+        }
+    }
 }
 
 /// 保证传给 IOBluetoothRFCOMMChannel.writeAsync 的缓冲区在 rfcommChannelWriteComplete 回调前一直存活

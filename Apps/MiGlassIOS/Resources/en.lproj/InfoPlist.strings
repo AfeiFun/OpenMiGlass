@@ -1,5 +1,5 @@
 "CFBundleDisplayName" = "MiGlass";
 "NSBluetoothAlwaysUsageDescription" = "MiGlass needs Bluetooth access to scan and connect to your Xiaomi AI Glasses over BLE GATT.";
-"NSLocalNetworkUsageDescription" = "MiGlass needs local network access to receive live video and sync local photos and videos from your Xiaomi AI Glasses.";
+"NSLocalNetworkUsageDescription" = "MiGlass needs local network access to receive live video and sync local photos and videos from your Xiaomi AI Glasses, and to find your other devices running MiGlass so you can switch the glasses between them.";
 "NSMicrophoneUsageDescription" = "MiGlass needs audio session access for Gemini live voice and video chat.";
 "NSPhotoLibraryAddUsageDescription" = "MiGlass needs permission to save synced glasses photos and videos to your Photos library.";

@@ -57,6 +57,7 @@
 | **自定义 RTMP 直播推流** | ✅ | ✅ | 支持眼镜直接推 480p–1080p 流至 OBS / B 站 / YouTube / 任意 RTMP 地址 |
 | **实时同声传译** | ✅ | ✅ | 接收眼镜同传麦克风（`mSBC`）流直连 Gemini Live，实时双语字幕与语音播报 |
 | **iOS 后台状态恢复与保活** | — | ✅ | CoreBluetooth State Restoration + 系统延迟退避（`CBConnectPeripheralOptionStartDelayKey`）+ 后台压低混音播报 |
+| **Mac ↔ iPhone 跨端接力切换** | ✅ | ✅ | 局域网 Bonjour（`_openmiglass._tcp`）自动发现 + `encrypt_key` HMAC-SHA256 双向验签，一键接管/让出眼镜，自动释放对端蓝牙与后台抢连 |
 | **中英双语界面** | ✅ | ✅ | 默认跟随系统语言，支持应用内实时切换 简体中文 / English |
 
 ---

@@ -16,6 +16,7 @@ private struct UnifiedGlassesCandidate: Identifiable, Equatable {
 struct MacDeviceView: View {
     @Bindable var model: GlassesAppModel
     @Bindable var ble: BleGattManager
+    let handoff: MacHandoffController
     @State private var pairedDevices: [MacPairedDevice] = []
     @State private var selectedCandidateId: String? = nil
     @State private var pendingFallbackSPP: (name: String, address: String)? = nil
@@ -52,12 +53,15 @@ struct MacDeviceView: View {
         .onChange(of: model.isConnected) { _, connected in
             if connected {
                 pendingFallbackSPP = nil
+                handoff.clearYielded()
                 if ble.isScanning { ble.stopScan() }
             }
         }
         .onChange(of: model.connectionState) { _, state in
             if state == .failed, let fallback = pendingFallbackSPP {
                 pendingFallbackSPP = nil
+                // 已让出眼镜后不再用经典蓝牙回退重连
+                guard !handoff.hasYielded else { return }
                 model.connect(using: RFCOMMLink(name: fallback.name, address: fallback.address))
             }
         }
@@ -140,6 +144,30 @@ struct MacDeviceView: View {
         return hasRememberedGlasses
     }
 
+    private var isYielded: Bool {
+        handoff.hasYielded && !model.isConnected && !model.isConnecting
+    }
+
+    /// 接力提示：让出后的状态与下一步，或同网在线的其他设备
+    private var handoffHint: String? {
+        if isYielded {
+            if handoff.classicReleaseFailed {
+                return L("App 已断开，但系统仍占用眼镜。请在「系统设置 → 蓝牙」中断开眼镜，其他设备才能连接",
+                         "The app disconnected, but macOS still holds the glasses. Disconnect them in System Settings → Bluetooth so other devices can connect")
+            }
+            if let name = handoff.yieldedToName {
+                return L("眼镜已让出给 \(name)，点「接管眼镜」可切回这台 Mac", "Glasses handed off to \(name). Take over to switch back to this Mac")
+            }
+            return L("已让出眼镜，现在可以在其他设备上连接", "Glasses released. You can now connect them from another device")
+        }
+        guard !handoff.peers.isEmpty else { return nil }
+        if model.isConnected {
+            return L("\(handoff.peerNames) 在线，可在该设备上直接接管", "\(handoff.peerNames) online; you can take over from there")
+        }
+        guard !model.isConnecting else { return nil }
+        return L("\(handoff.peerNames) 在线，接管时会自动通知其让出", "\(handoff.peerNames) online; taking over will ask it to release the glasses")
+    }
+
     // MARK: - 顶部黑曜石钛金属硬件 Hero 卡片
 
     private var heroBannerCard: some View {
@@ -163,7 +191,7 @@ struct MacDeviceView: View {
                     let isUnconfigured = !model.isConnected && !model.isConnecting && !hasRememberedGlasses && !model.isValidEncryptKey
                     let statusTitle = isUnconfigured
                         ? L("尚未配对", "Not Paired")
-                        : model.connectionState.localizedTitle
+                        : (isYielded ? L("已让出", "Handed Off") : model.connectionState.localizedTitle)
                     MacStatusPill(
                         text: statusTitle,
                         dotColor: model.isConnected ? .green : (model.isConnecting ? .orange : Color.white.opacity(0.45)),
@@ -194,6 +222,11 @@ struct MacDeviceView: View {
                         .font(.caption)
                         .foregroundStyle(Color.white.opacity(0.68))
                         .lineLimit(1)
+                } else if let hint = handoffHint {
+                    Label(hint, systemImage: "arrow.left.arrow.right")
+                        .font(.caption)
+                        .foregroundStyle(handoff.classicReleaseFailed && isYielded ? Color.orange : Color.white.opacity(0.72))
+                        .lineLimit(2)
                 } else if !model.connectionDetail.isEmpty && model.connectionDetail != model.connectionState.localizedTitle {
                     Text(model.connectionDetail)
                         .font(.caption)
@@ -204,31 +237,48 @@ struct MacDeviceView: View {
 
             Spacer(minLength: 12)
 
-            if model.isConnected || model.isConnecting {
-                Button {
-                    model.disconnect()
-                } label: {
-                    Label(L("断开连接", "Disconnect"), systemImage: "xmark.circle.fill")
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 9)
-                        .background(Color.white.opacity(0.14), in: Capsule())
-                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.26), lineWidth: 1))
+            VStack(alignment: .trailing, spacing: 10) {
+                if model.isConnected || model.isConnecting {
+                    Button {
+                        Task { await handoff.yield(model: model) }
+                    } label: {
+                        Label(L("让出给其他设备", "Hand Off to Another Device"), systemImage: "arrow.left.arrow.right")
+                            .font(.callout.weight(.semibold))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(handoff.isSwitching)
+                    .help(L("断开眼镜并释放这台 Mac 的系统蓝牙连接，让 iPhone 等设备可以立即连接",
+                            "Disconnects the glasses and releases this Mac's system Bluetooth link so another device can connect right away"))
+
+                    Button {
+                        model.disconnect()
+                    } label: {
+                        Label(model.isConnecting ? L("取消连接", "Cancel") : L("断开连接", "Disconnect"), systemImage: "xmark.circle.fill")
+                            .font(.callout.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .background(Color.white.opacity(0.14), in: Capsule())
+                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.26), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(handoff.isSwitching)
+                } else {
+                    Button {
+                        takeOver { connectPrimary() }
+                    } label: {
+                        Label(handoff.isSwitching ? L("正在切换…", "Switching…") : L("接管眼镜", "Take Over Glasses"), systemImage: "bolt.horizontal.fill")
+                            .font(.callout.weight(.semibold))
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .disabled(!canConnect || handoff.isSwitching)
                 }
-                .buttonStyle(.plain)
-            } else {
-                Button {
-                    connectPrimary()
-                } label: {
-                    Label(L("连接眼镜", "Connect"), systemImage: "bolt.horizontal.fill")
-                        .font(.callout.weight(.semibold))
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(!canConnect)
             }
         }
         .padding(22)
@@ -468,11 +518,11 @@ struct MacDeviceView: View {
                                 } else {
                                     Button(L("连接", "Connect")) {
                                         selectedCandidateId = item.id
-                                        connectCandidate(item)
+                                        takeOver { connectCandidate(item) }
                                     }
                                     .buttonStyle(.borderedProminent)
                                     .controlSize(.small)
-                                    .disabled(!model.isValidEncryptKey || model.isConnecting)
+                                    .disabled(!model.isValidEncryptKey || model.isConnecting || handoff.isSwitching)
                                 }
                             }
                             .padding(12)
@@ -718,10 +768,16 @@ struct MacDeviceView: View {
 
     private func forgetGlasses() {
         selectedCandidateId = nil
+        handoff.clearYielded()
         model.forgetSavedGlasses()
         ble.resetSavedCharacteristics()
         refreshDevices()
         ble.startScan()
+    }
+
+    /// 所有手动连接入口都先通知在线设备让出，再发起连接
+    private func takeOver(_ connect: @escaping @MainActor () -> Void) {
+        Task { await handoff.takeOver(model: model, connect: connect) }
     }
 
     private func connectPrimary() {

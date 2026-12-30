@@ -6,6 +6,7 @@ struct IOSDeviceView: View {
     @Bindable var model: GlassesAppModel
     @Bindable var ble: IOSBleManager
     @Bindable var autoReconnect: IOSAutoReconnectController
+    let handoff: IOSHandoffController
     @State private var cloudPassword = ""
     @State private var verifyCode = ""
     @State private var useEmail2FA = true
@@ -186,6 +187,7 @@ struct IOSDeviceView: View {
                         if hasRememberedGlasses && !model.isConnected && !model.isConnecting {
                             Button(L("忘记", "Forget")) {
                                 autoReconnect.pauseByUser(ble: ble)
+                                handoff.clearYielded()
                                 model.forgetSavedGlasses()
                                 ble.resetSavedCharacteristics()
                                 ble.startScan()
@@ -238,13 +240,11 @@ struct IOSDeviceView: View {
                                     IOSStatusPill(text: L("已连接", "Connected"), dotColor: .green, tint: .green)
                                 } else {
                                     Button(L("连接", "Connect")) {
-                                        autoReconnect.resumeByUser()
-                                        let link = ble.makeBluetoothLink(for: dev.id, name: dev.name)
-                                        model.connect(using: link)
+                                        takeOver(target: (dev.id, dev.name))
                                     }
                                     .buttonStyle(.borderedProminent)
                                     .controlSize(.small)
-                                    .disabled(!model.isValidEncryptKey || model.isConnecting)
+                                    .disabled(!model.isValidEncryptKey || model.isConnecting || handoff.isSwitching)
                                 }
                             }
                             .padding(.vertical, 2)
@@ -355,7 +355,9 @@ struct IOSDeviceView: View {
                     }
                     HStack(spacing: 6) {
                         let unconfigured = !model.isConnected && !model.isConnecting && !hasRememberedGlasses && !model.isValidEncryptKey
-                        let statusText = unconfigured ? L("尚未配对", "Not Paired") : model.connectionState.localizedTitle
+                        let statusText = unconfigured
+                            ? L("尚未配对", "Not Paired")
+                            : (isYielded ? L("已让出", "Handed Off") : model.connectionState.localizedTitle)
                         IOSStatusPill(
                             text: statusText,
                             dotColor: model.isConnected ? .green : (model.isConnecting ? .orange : .white.opacity(0.45)),
@@ -380,6 +382,11 @@ struct IOSDeviceView: View {
                        "Tap Xiaomi Cloud below to fetch your key, then connect to nearby glasses."))
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.72))
+            } else if isYielded {
+                Text(yieldedExplanation)
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.72))
+                    .fixedSize(horizontal: false, vertical: true)
             } else if !model.connectionDetail.isEmpty && model.connectionDetail != model.connectionState.localizedTitle {
                 Text(model.connectionDetail)
                     .font(.caption)
@@ -387,35 +394,45 @@ struct IOSDeviceView: View {
                     .lineLimit(2)
             }
 
+            if model.isValidEncryptKey && !handoff.peers.isEmpty && !model.isConnecting {
+                Label(
+                    model.isConnected
+                        ? L("\(handoff.peerNames) 在线，可在该设备上直接接管", "\(handoff.peerNames) online; you can take over from there")
+                        : L("\(handoff.peerNames) 在线，接管时会自动通知其让出", "\(handoff.peerNames) online; taking over will ask it to release the glasses"),
+                    systemImage: "dot.radiowaves.left.and.right"
+                )
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.72))
+            }
+
             HStack(spacing: 10) {
                 if model.isConnected || model.isConnecting {
-                    Button {
+                    heroButton(
+                        model.isConnecting ? L("取消连接", "Cancel") : L("断开连接", "Disconnect"),
+                        icon: "xmark.circle.fill"
+                    ) {
                         autoReconnect.pauseByUser(ble: ble)
                         model.disconnect()
-                    } label: {
-                        Label(model.isConnecting ? L("取消连接", "Cancel") : L("断开连接", "Disconnect"), systemImage: "xmark.circle.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 9)
-                            .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.24), lineWidth: 1))
                     }
-                    .buttonStyle(.plain)
+                    heroButton(L("让出给其他设备", "Hand Off"), icon: "arrow.left.arrow.right", prominent: true) {
+                        handoff.release()
+                    }
                 } else if model.isValidEncryptKey {
-                    Button {
+                    heroButton(
+                        handoff.isSwitching ? L("正在切换…", "Switching…") : L("接管眼镜", "Take Over Glasses"),
+                        icon: "bolt.horizontal.fill",
+                        prominent: true
+                    ) {
                         connectPrimary()
-                    } label: {
-                        Label(L("连接眼镜", "Connect Glasses"), systemImage: "bolt.horizontal.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 9)
-                            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
-                    .buttonStyle(.plain)
-                    .disabled(visibleDevices.isEmpty && !hasRememberedGlasses)
-                    .opacity((visibleDevices.isEmpty && !hasRememberedGlasses) ? 0.5 : 1)
+                    .disabled(!canTakeOver)
+                    .opacity(canTakeOver ? 1 : 0.5)
+                    // 未连接但仍在后台等待自动重连时，也允许明确让出
+                    if !handoff.hasYielded && !autoReconnect.userPaused && hasRememberedGlasses {
+                        heroButton(L("让出给其他设备", "Hand Off"), icon: "arrow.left.arrow.right") {
+                            handoff.release()
+                        }
+                    }
                 }
             }
         }
@@ -438,18 +455,44 @@ struct IOSDeviceView: View {
         )
     }
 
+    private var isYielded: Bool {
+        handoff.hasYielded && !model.isConnected && !model.isConnecting
+    }
+
+    private var yieldedExplanation: String {
+        let lead = handoff.yieldedToName.map { L("眼镜已让出给 \($0)。", "Glasses handed off to \($0). ") } ?? ""
+        return lead + L("已释放 App 连接并停止后台抢连。若另一设备仍提示被占用，请在控制中心轻点断开蓝牙。",
+                        "The app connection is released and background reconnect is off. If the other device still says the glasses are busy, tap Bluetooth off in Control Center.")
+    }
+
+    private var canTakeOver: Bool {
+        !handoff.isSwitching && (!visibleDevices.isEmpty || hasRememberedGlasses)
+    }
+
+    private func heroButton(_ title: String, icon: String, prominent: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 9)
+                .padding(.horizontal, 6)
+                .background(prominent ? Color.accentColor : .white.opacity(0.15), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(prominent ? 0 : 0.24), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// 所有手动连接入口都先通知在线设备让出，再发起连接
+    private func takeOver(target: (id: UUID, name: String)?) {
+        Task { await handoff.takeOver(target: target) }
+    }
+
     private func connectPrimary() {
-        autoReconnect.resumeByUser()
-        if let first = visibleDevices.first {
-            let link = ble.makeBluetoothLink(for: first.id, name: first.name)
-            model.connect(using: link)
-            return
-        }
-        if let savedUUID = UUID(uuidString: model.blePeripheralId) {
-            let name = ble.retrievePeripheralName(id: savedUUID) ?? "Xiaomi AI Glasses"
-            let link = ble.makeBluetoothLink(for: savedUUID, name: name)
-            model.connect(using: link)
-        }
+        // 没有扫描到设备时传 nil，由自动重连控制器使用已保存的眼镜
+        takeOver(target: visibleDevices.first.map { ($0.id, $0.name) })
     }
 
     private var cloudLoginSheet: some View {

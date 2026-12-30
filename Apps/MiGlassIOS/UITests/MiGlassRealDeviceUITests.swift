@@ -61,7 +61,7 @@ final class MiGlassRealDeviceUITests: XCTestCase {
 
         // 1. 确保眼镜已连接
         if !waitForConnected(timeout: 8) {
-            let connectBtn = app.buttons["连接眼镜"].exists ? app.buttons["连接眼镜"] : app.buttons["Connect"]
+            let connectBtn = app.buttons["接管眼镜"].exists ? app.buttons["接管眼镜"] : app.buttons["Take Over Glasses"]
             if connectBtn.exists && connectBtn.isHittable {
                 connectBtn.tap()
             } else {
@@ -268,13 +268,13 @@ final class MiGlassRealDeviceUITests: XCTestCase {
         let stillConnected = waitForConnected(timeout: 5)
         XCTAssertTrue(stillConnected, "切后台 8 秒返回前台后，BLE 会话应保持在线或立即恢复")
 
-        // 5. 手动点「断开连接」，等待 4 秒验证不会违背用户意愿偷偷自动重连；再点「连接眼镜」恢复
+        // 5. 手动点「断开连接」，等待 4 秒验证不会违背用户意愿偷偷自动重连；再点「接管眼镜」恢复
         let disconnectBtn = app.buttons["断开连接"].exists ? app.buttons["断开连接"] : app.buttons["Disconnect"]
         if disconnectBtn.exists && disconnectBtn.isHittable {
             disconnectBtn.tap()
             sleep(4)
             capture("bg_06_manual_disconnect_stays_disconnected")
-            let connectBtn = app.buttons["连接眼镜"].exists ? app.buttons["连接眼镜"] : app.buttons["Connect Glasses"]
+            let connectBtn = app.buttons["接管眼镜"].exists ? app.buttons["接管眼镜"] : app.buttons["Take Over Glasses"]
             XCTAssertTrue(connectBtn.exists, "手动断开后不应自动重连")
             if connectBtn.exists && connectBtn.isHittable {
                 connectBtn.tap()

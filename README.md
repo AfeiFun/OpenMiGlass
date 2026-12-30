@@ -57,6 +57,7 @@ An unofficial, open-source native **macOS** and **iOS** client for **Xiaomi AI G
 | **Custom RTMP Streaming** | ✅ | ✅ | Push 480p–1080p stream directly from glasses to OBS / YouTube / Bilibili / custom RTMP URLs |
 | **Live Speech Interpretation** | ✅ | ✅ | Streams glasses interpreter mic (`mSBC`) to Gemini Live with live bilingual captions & audio playback |
 | **Background Persistence** | — | ✅ | `CoreBluetooth` State Restoration + system-managed `CBConnectPeripheralOptionStartDelayKey` reconnect + `.duckOthers` background audio |
+| **Mac ↔ iPhone Device Handoff** | ✅ | ✅ | Local Bonjour (`_openmiglass._tcp`) discovery with `encrypt_key` HMAC-SHA256 auth — one-tap takeover & release across Mac and iPhone |
 | **Bilingual UI (EN / 简体中文)** | ✅ | ✅ | Follows system language by default; instant in-app switching |
 
 ---

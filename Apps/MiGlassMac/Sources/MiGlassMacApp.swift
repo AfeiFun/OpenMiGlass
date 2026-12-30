@@ -57,6 +57,7 @@ struct MiGlassMacApp: App {
     @NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
     @State private var model = GlassesAppModel(phoneModel: "MacBook")
     @State private var ble = BleGattManager()
+    @State private var handoff = MacHandoffController()
     @State private var selection: MacSidebarItem? = .device
     @State private var didBootstrapLogging = false
 
@@ -168,7 +169,7 @@ struct MiGlassMacApp: App {
                 Group {
                     switch selection ?? .device {
                     case .device:
-                        MacDeviceView(model: model, ble: ble)
+                        MacDeviceView(model: model, ble: ble, handoff: handoff)
                     case .gallery:
                         MacGalleryView(model: model)
                     case .videoChat:
@@ -199,6 +200,8 @@ struct MiGlassMacApp: App {
                     let connected = await RFCOMMLink.wakeClassicLink(name: name)
                     writeLogFile("[BLE] 唤起经典蓝牙链路：\(connected.map { $0 ? "已连接" : "超时" } ?? "没有已配对的眼镜")")
                 }
+                // App 运行期间持续监听：即使不在设备页，iPhone 也能随时接管眼镜
+                handoff.start(model: model)
                 if CommandLine.arguments.contains("--auto-connect"),
                    model.isValidEncryptKey {
                     Task { @MainActor in
@@ -206,7 +209,7 @@ struct MiGlassMacApp: App {
                         for _ in 0..<40 where ble.bluetoothState != .poweredOn {
                             try? await Task.sleep(for: .milliseconds(250))
                         }
-                        guard !model.isConnected && !model.isConnecting else { return }
+                        guard !model.isConnected && !model.isConnecting && !handoff.hasYielded else { return }
                         if let savedId = UUID(uuidString: model.blePeripheralId) {
                             let name = ble.retrievePeripheralName(id: savedId) ?? "Xiaomi AI Glasses"
                             writeLogFile("[AUTO] auto-connecting via BLE to \(name) (\(savedId.uuidString))")

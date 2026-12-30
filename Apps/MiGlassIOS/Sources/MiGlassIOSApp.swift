@@ -135,6 +135,7 @@ final class IOSAppRuntime {
     let model: GlassesAppModel
     let ble: IOSBleManager
     let autoReconnect: IOSAutoReconnectController
+    let handoff: IOSHandoffController
 
     private var lifecycleObservers: [NSObjectProtocol] = []
 
@@ -162,6 +163,7 @@ final class IOSAppRuntime {
         self.model = model
         self.ble = ble
         self.autoReconnect = autoReconnect
+        self.handoff = IOSHandoffController(model: model, ble: ble, autoReconnect: autoReconnect)
 
         // 保留上一份日志以便复盘后台唤醒现场
         let url = Self.logFileURL
@@ -239,6 +241,8 @@ final class IOSAppRuntime {
         let activeObs = nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                // 通知派发与执行之间可能已退到后台，不在后台开启监听
+                if self.isForeground { self.handoff.start() }
                 self.autoReconnect.cancelScheduledRetry()
                 // 保持后台挂起标记直到 openLink 真正接管（避免 300ms 窗口内 didConnect 到达被误断开）
                 if !self.autoReconnect.userPaused && !self.model.isConnected && !self.model.isConnecting {
@@ -252,6 +256,7 @@ final class IOSAppRuntime {
         let bgObs = nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                self.handoff.stop()
                 // 进后台停止不指定服务的广域扫描以省电；保持已有连接，未连接时挂起零耗电持久重连
                 if self.ble.isScanning {
                     self.ble.stopScan()
@@ -286,11 +291,12 @@ struct MiGlassIOSApp: App {
     private var model: GlassesAppModel { runtime.model }
     private var ble: IOSBleManager { runtime.ble }
     private var autoReconnect: IOSAutoReconnectController { runtime.autoReconnect }
+    private var handoff: IOSHandoffController { runtime.handoff }
 
     var body: some Scene {
         WindowGroup {
             TabView(selection: $selectedTab) {
-                IOSDeviceView(model: model, ble: ble, autoReconnect: autoReconnect)
+                IOSDeviceView(model: model, ble: ble, autoReconnect: autoReconnect, handoff: handoff)
                     .tabItem { Label(L("设备", "Device"), systemImage: "eyeglasses") }
                     .tag(0)
 

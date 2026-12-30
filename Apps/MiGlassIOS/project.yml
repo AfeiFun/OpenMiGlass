@@ -30,7 +30,9 @@ targets:
           - en
         UILaunchScreen: {}
         NSBluetoothAlwaysUsageDescription: "MiGlass 需要蓝牙权限以扫描并连接小米 AI 眼镜（BLE GATT）。"
-        NSLocalNetworkUsageDescription: "MiGlass 需要本地网络权限以接收小米 AI 眼镜推送的实时视频流并同步本地照片与视频。"
+        NSLocalNetworkUsageDescription: "MiGlass 需要本地网络权限以接收小米 AI 眼镜推送的实时视频流并同步本地照片与视频，以及发现同一局域网内运行 MiGlass 的其他设备以切换眼镜连接。"
+        NSBonjourServices:
+          - "_openmiglass._tcp"
         NSMicrophoneUsageDescription: "MiGlass 需要音频会话权限以支持 Gemini 实时语音与视频对话。"
         NSPhotoLibraryAddUsageDescription: "MiGlass 需要相册写入权限以将同步的小米 AI 眼镜照片与视频保存到系统相册。"
         NSAppTransportSecurity:

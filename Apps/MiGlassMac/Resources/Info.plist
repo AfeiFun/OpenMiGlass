@@ -34,7 +34,11 @@
 	</dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>MiGlass 需要蓝牙权限以连接小米 AI 眼镜。</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_openmiglass._tcp</string>
+	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>MiGlass 需要本地网络权限以接收小米 AI 眼镜推送的实时视频流并同步本地照片与视频。</string>
+	<string>MiGlass 需要本地网络权限以接收小米 AI 眼镜推送的实时视频流并同步本地照片与视频，以及发现同一局域网内运行 MiGlass 的其他设备以切换眼镜连接。</string>
 </dict>
 </plist>
