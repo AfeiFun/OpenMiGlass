@@ -630,6 +630,9 @@ public final class LiveVideoChat: @unchecked Sendable {
                 },
                 onClosed: { [weak self] reason in
                     self?.guarded(gen) { self?.reconnect(reason: reason, countFailure: true) }
+                },
+                onLog: { [weak self] line in
+                    self?.log(line)
                 }
             )
         )

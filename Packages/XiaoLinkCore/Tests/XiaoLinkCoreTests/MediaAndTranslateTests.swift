@@ -1193,10 +1193,10 @@ final class MediaAndTranslateTests: XCTestCase {
     }
 
     func testGeminiGoogleSearchConfigAndSetupPayload() throws {
-        // 1. 旧版 JSON 无 googleSearch 字段时默认平滑启用联网搜索，且默认模型为最新组合
+        // 1. 旧版 JSON 无 googleSearch 字段时默认关闭（避免免费 Key 触发 1011 配额错误），且默认模型为最新组合
         let legacyJson = #"{"apiKey":"","liveModel":"","visionModel":"","voice":"","language":"","customInstructions":""}"#
         let decoded = try JSONDecoder().decode(AiSettingsConfig.self, from: Data(legacyJson.utf8))
-        XCTAssertTrue(decoded.googleSearch)
+        XCTAssertFalse(decoded.googleSearch)
         XCTAssertEqual(decoded.resolvedLiveModel, "gemini-4-live")
         XCTAssertEqual(decoded.resolvedVisionModel, "gemini-flash-latest")
 

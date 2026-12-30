@@ -44,6 +44,10 @@ struct MacAssistantView: View {
                     }
                     TextField(L("回答语言（留空跟随提问）", "Reply Language (blank = auto)"), text: $model.aiSettings.language)
                     Toggle(L("启用 Google 联网搜索", "Google Search Grounding"), isOn: $model.aiSettings.googleSearch)
+                    Text(L("需 Gemini API 已开通结算（Billing）；若配额不足将自动降级为无联网模式。",
+                           "Requires Gemini API billing; automatically falls back if quota is unavailable."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section(L("自定义提示词", "Custom Instructions")) {

@@ -24,7 +24,7 @@ public struct AiSettingsConfig: Codable, Equatable, Sendable {
         voice: String = "",
         language: String = "",
         customInstructions: String = "",
-        googleSearch: Bool = true
+        googleSearch: Bool = false
     ) {
         self.apiKey = apiKey
         self.liveModel = liveModel
@@ -43,7 +43,7 @@ public struct AiSettingsConfig: Codable, Equatable, Sendable {
         self.voice = try c.decodeIfPresent(String.self, forKey: .voice) ?? ""
         self.language = try c.decodeIfPresent(String.self, forKey: .language) ?? ""
         self.customInstructions = try c.decodeIfPresent(String.self, forKey: .customInstructions) ?? ""
-        self.googleSearch = try c.decodeIfPresent(Bool.self, forKey: .googleSearch) ?? true
+        self.googleSearch = try c.decodeIfPresent(Bool.self, forKey: .googleSearch) ?? false
     }
 
     public var resolvedLiveModel: String { liveModel.isEmpty ? Self.defaultLiveModel : liveModel }
@@ -443,6 +443,9 @@ public final class AiAssistant: @unchecked Sendable {
                         self.finishTurn()
                     }
                 }
+            },
+            onLog: { [weak self] line in
+                self?.log(line)
             }
         )
     }

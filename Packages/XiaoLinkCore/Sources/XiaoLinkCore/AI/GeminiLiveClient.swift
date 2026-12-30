@@ -41,6 +41,7 @@ public final class GeminiLiveClient: @unchecked Sendable {
         public var onResumption: (String) -> Void
         public var onGoAway: (String) -> Void
         public var onClosed: (String) -> Void
+        public var onLog: (String) -> Void
 
         public init(
             onReady: @escaping () -> Void = {},
@@ -52,7 +53,8 @@ public final class GeminiLiveClient: @unchecked Sendable {
             onToolCall: @escaping (_ id: String, _ name: String, _ args: [String: Any]) -> Void = { _, _, _ in },
             onResumption: @escaping (String) -> Void = { _ in },
             onGoAway: @escaping (String) -> Void = { _ in },
-            onClosed: @escaping (String) -> Void = { _ in }
+            onClosed: @escaping (String) -> Void = { _ in },
+            onLog: @escaping (String) -> Void = { _ in }
         ) {
             self.onReady = onReady
             self.onAudio = onAudio
@@ -64,6 +66,7 @@ public final class GeminiLiveClient: @unchecked Sendable {
             self.onResumption = onResumption
             self.onGoAway = onGoAway
             self.onClosed = onClosed
+            self.onLog = onLog
         }
     }
 
@@ -89,10 +92,35 @@ public final class GeminiLiveClient: @unchecked Sendable {
     private var _videoInFlight = false
 
     private var session: URLSession?
+    private var wsDelegate: WebSocketDelegate?
     private var task: URLSessionWebSocketTask?
     private var pingTimer: DispatchSourceTimer?
     private var pendingMessages: [String] = []
     private var inFlightAudioCount = 0
+    private var useGoogleSearch: Bool
+    private var didFallbackFromGoogleSearch = false
+    private var lastServerCloseReason: String?
+    private var socketGeneration: UInt64 = 0
+
+    private final class WebSocketDelegate: NSObject, URLSessionWebSocketDelegate, @unchecked Sendable {
+        let onDidClose: (Int, String) -> Void
+        let onDidComplete: (Int?, Swift.Error?) -> Void
+
+        init(onDidClose: @escaping (Int, String) -> Void, onDidComplete: @escaping (Int?, Swift.Error?) -> Void) {
+            self.onDidClose = onDidClose
+            self.onDidComplete = onDidComplete
+        }
+
+        func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask, didCloseWith closeCode: URLSessionWebSocketTask.CloseCode, reason: Data?) {
+            let text = reason.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            onDidClose(closeCode.rawValue, text)
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Swift.Error?) {
+            let httpCode = (task.response as? HTTPURLResponse)?.statusCode
+            onDidComplete(httpCode, error)
+        }
+    }
 
     public var isReady: Bool { stateLock.withLock { _isReady } }
     public var isOpen: Bool { stateLock.withLock { _isOpen } }
@@ -106,11 +134,12 @@ public final class GeminiLiveClient: @unchecked Sendable {
         endpointURL: URL = GeminiLiveClient.defaultEndpoint,
         callbacks: Callbacks
     ) {
-        self.apiKey = apiKey
+        self.apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         self.model = model
         self.voice = voice
         self.systemPrompt = systemPrompt
         self.config = config
+        self.useGoogleSearch = config.googleSearch
         self.endpointURL = endpointURL
         self.callbacks = callbacks
     }
@@ -133,25 +162,66 @@ public final class GeminiLiveClient: @unchecked Sendable {
                 self._videoInFlight = false
             }
             self.inFlightAudioCount = 0
+            self.useGoogleSearch = self.config.googleSearch
+            self.didFallbackFromGoogleSearch = false
+            self.openSocketLocked()
+        }
+    }
 
-            let cfg = URLSessionConfiguration.default
-            cfg.timeoutIntervalForRequest = 30
-            let urlSession = URLSession(configuration: cfg)
-            self.session = urlSession
+    private func openSocketLocked() {
+        socketGeneration &+= 1
+        let gen = socketGeneration
+        lastServerCloseReason = nil
+        pingTimer?.cancel()
+        pingTimer = nil
+        task?.cancel(with: .normalClosure, reason: nil)
+        task = nil
+        session?.invalidateAndCancel()
+        session = nil
 
-            // 通过请求头 x-goog-api-key 鉴权，避免把密钥暴露在 URL query、代理日志或错误对象中
-            var req = URLRequest(url: self.endpointURL)
-            req.setValue(self.apiKey, forHTTPHeaderField: "x-goog-api-key")
-            let ws = urlSession.webSocketTask(with: req)
-            self.task = ws
-            ws.resume()
-            self.receiveNext(ws)
-            self.startPing(ws)
-            if let setupJson = Self.jsonString(self.buildSetupMessage()) {
-                ws.send(.string(setupJson)) { [weak self] error in
-                    if let error {
-                        self?.handleClosed("setup send failed: \(error.localizedDescription)")
+        let delegate = WebSocketDelegate(
+            onDidClose: { [weak self] code, text in
+                self?.queue.async {
+                    guard let self, self.socketGeneration == gen else { return }
+                    let detail = text.isEmpty ? "WS close \(code)" : "WS close \(code): \(text)"
+                    self.lastServerCloseReason = detail
+                    self.handleClosed(detail, forGeneration: gen)
+                }
+            },
+            onDidComplete: { [weak self] httpCode, error in
+                self?.queue.async {
+                    guard let self, self.socketGeneration == gen else { return }
+                    if let existing = self.lastServerCloseReason {
+                        self.handleClosed(existing, forGeneration: gen)
+                        return
                     }
+                    if let httpCode, httpCode != 101 {
+                        self.handleClosed("HTTP \(httpCode): \(error?.localizedDescription ?? "handshake failed")", forGeneration: gen)
+                    } else if let error {
+                        self.handleClosed("disconnected: \(error.localizedDescription)", forGeneration: gen)
+                    }
+                }
+            }
+        )
+        self.wsDelegate = delegate
+
+        let cfg = URLSessionConfiguration.default
+        cfg.timeoutIntervalForRequest = 30
+        let urlSession = URLSession(configuration: cfg, delegate: delegate, delegateQueue: nil)
+        self.session = urlSession
+
+        // 通过请求头 x-goog-api-key 鉴权，避免把密钥暴露在 URL query、代理日志或错误对象中
+        var req = URLRequest(url: self.endpointURL)
+        req.setValue(self.apiKey, forHTTPHeaderField: "x-goog-api-key")
+        let ws = urlSession.webSocketTask(with: req)
+        self.task = ws
+        ws.resume()
+        self.receiveNext(ws, generation: gen)
+        self.startPing(ws, generation: gen)
+        if let setupJson = Self.jsonString(self.buildSetupMessage()) {
+            ws.send(.string(setupJson)) { [weak self] error in
+                if let error {
+                    self?.handleClosed("setup send failed: \(error.localizedDescription)", forGeneration: gen)
                 }
             }
         }
@@ -227,12 +297,14 @@ public final class GeminiLiveClient: @unchecked Sendable {
     /// 强捕获 self 确保即使调用方立刻把 GeminiLiveClient 置 nil，WebSocket close 帧与 session 释放也必然执行
     public func close() {
         queue.async {
+            self.socketGeneration &+= 1
             self.pingTimer?.cancel()
             self.pingTimer = nil
             self.task?.cancel(with: .normalClosure, reason: Data("bye".utf8))
             self.task = nil
             self.session?.invalidateAndCancel()
             self.session = nil
+            self.wsDelegate = nil
             self.stateLock.withLock {
                 self._isReady = false
                 self._isOpen = false
@@ -275,15 +347,15 @@ public final class GeminiLiveClient: @unchecked Sendable {
         }
     }
 
-    private func startPing(_ ws: URLSessionWebSocketTask) {
+    private func startPing(_ ws: URLSessionWebSocketTask, generation gen: UInt64) {
         pingTimer?.cancel()
         let timer = DispatchSource.makeTimerSource(queue: queue)
         timer.schedule(deadline: .now() + 20, repeating: 20)
         timer.setEventHandler { [weak self, weak ws] in
-            guard let self, let ws, self.isOpen else { return }
+            guard let self, let ws, self.isOpen, self.socketGeneration == gen else { return }
             ws.sendPing { error in
                 if let error {
-                    self.handleClosed("ping failed: \(error.localizedDescription)")
+                    self.handleClosed("ping failed: \(error.localizedDescription)", forGeneration: gen)
                 }
             }
         }
@@ -291,7 +363,7 @@ public final class GeminiLiveClient: @unchecked Sendable {
         pingTimer = timer
     }
 
-    private func receiveNext(_ ws: URLSessionWebSocketTask) {
+    private func receiveNext(_ ws: URLSessionWebSocketTask, generation gen: UInt64) {
         ws.receive { [weak self] result in
             guard let self else { return }
             switch result {
@@ -306,9 +378,13 @@ public final class GeminiLiveClient: @unchecked Sendable {
                 @unknown default:
                     break
                 }
-                self.receiveNext(ws)
+                self.receiveNext(ws, generation: gen)
             case .failure(let error):
-                self.handleClosed("disconnected: \(error.localizedDescription)")
+                self.queue.async {
+                    guard self.socketGeneration == gen else { return }
+                    let reason = self.lastServerCloseReason ?? "disconnected: \(error.localizedDescription)"
+                    self.handleClosed(reason, forGeneration: gen)
+                }
             }
         }
     }
@@ -380,9 +456,24 @@ public final class GeminiLiveClient: @unchecked Sendable {
         }
     }
 
-    private func handleClosed(_ reason: String) {
+    private func handleClosed(_ reason: String, forGeneration gen: UInt64? = nil) {
         queue.async { [weak self] in
             guard let self else { return }
+            if let gen, self.socketGeneration != gen { return }
+            let finalReason = self.lastServerCloseReason ?? reason
+
+            // 若开启了 googleSearch 却在 setupComplete 前被服务端拒连（非 Key 鉴权错误），自动降级去掉 googleSearch 立即重连一次
+            let isAuthError = finalReason.localizedCaseInsensitiveContains("api key")
+                || finalReason.contains("HTTP 401")
+                || finalReason.contains("HTTP 403")
+            if self.isOpen && !self.isReady && self.useGoogleSearch && !self.didFallbackFromGoogleSearch && !isAuthError {
+                self.useGoogleSearch = false
+                self.didFallbackFromGoogleSearch = true
+                self.callbacks.onLog("Gemini Live: 服务端拒绝 googleSearch（\(finalReason)），已自动降级重连")
+                self.openSocketLocked()
+                return
+            }
+
             let wasOpen = self.stateLock.withLock { () -> Bool in
                 guard self._isOpen else { return false }
                 self._isOpen = false
@@ -396,9 +487,10 @@ public final class GeminiLiveClient: @unchecked Sendable {
             self.task = nil
             self.session?.invalidateAndCancel()
             self.session = nil
+            self.wsDelegate = nil
             self.inFlightAudioCount = 0
             self.pendingMessages.removeAll()
-            self.callbacks.onClosed(reason)
+            self.callbacks.onClosed(finalReason)
         }
     }
 
@@ -433,7 +525,7 @@ public final class GeminiLiveClient: @unchecked Sendable {
             setup["sessionResumption"] = res
         }
         var toolEntries: [[String: Any]] = []
-        if config.googleSearch {
+        if useGoogleSearch {
             toolEntries.append(["googleSearch": [String: Any]()])
         }
         if config.tools {
