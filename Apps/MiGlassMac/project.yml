@@ -45,6 +45,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
       - package: XiaoLinkCore
+      - sdk: CoreAudio.framework
       - sdk: CoreBluetooth.framework
       - sdk: IOBluetooth.framework
       - sdk: Network.framework

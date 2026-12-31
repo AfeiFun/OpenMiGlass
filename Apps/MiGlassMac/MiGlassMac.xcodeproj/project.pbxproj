@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		07CFF2065B213DDAAA16BEFC /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CA2456A6434FE29A2119CA11 /* AVFoundation.framework */; };
 		128A47B40143682EE2893997 /* MacDeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F888781A26E48E7892C98416 /* MacDeviceView.swift */; };
+		18413C9F241003B9934EA8E0 /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E8C24078690A591CCDBE6CBC /* CoreAudio.framework */; };
+		1A4D9E6299F1690DB0F7A67D /* MacAudioRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4E63E7C69E856B78F0BC1C4 /* MacAudioRoute.swift */; };
 		2303C2124FBA73BF2089C5FA /* XiaoLinkCore in Frameworks */ = {isa = PBXBuildFile; productRef = FFE0DF48D80281364915FF36 /* XiaoLinkCore */; };
 		30EE595B94AB3E3E6FC757A8 /* MacHandoffController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89F78101C1C1A7E6B2118886 /* MacHandoffController.swift */; };
 		3B6A973E83E16CDAEF007FB1 /* MacVideoChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDB660069A041AB25F3E46E2 /* MacVideoChatView.swift */; };
@@ -47,10 +49,12 @@
 		99A8929B309361317FF555A6 /* CoreBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreBluetooth.framework; path = System/Library/Frameworks/CoreBluetooth.framework; sourceTree = SDKROOT; };
 		A1AF1BB1941C21B33F2DCDA9 /* MiGlassMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiGlassMacApp.swift; sourceTree = "<group>"; };
 		A9443041963A9AE0FEDC38B1 /* Network.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Network.framework; path = System/Library/Frameworks/Network.framework; sourceTree = SDKROOT; };
+		B4E63E7C69E856B78F0BC1C4 /* MacAudioRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAudioRoute.swift; sourceTree = "<group>"; };
 		C3DAFEE5D5517888B483E23D /* IOBluetooth.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOBluetooth.framework; path = System/Library/Frameworks/IOBluetooth.framework; sourceTree = SDKROOT; };
 		CA2456A6434FE29A2119CA11 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		DDB660069A041AB25F3E46E2 /* MacVideoChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacVideoChatView.swift; sourceTree = "<group>"; };
 		E1E240E30F816161EF25D527 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		E8C24078690A591CCDBE6CBC /* CoreAudio.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudio.framework; path = System/Library/Frameworks/CoreAudio.framework; sourceTree = SDKROOT; };
 		F46C31C7A993D8EEB0FA790C /* MacTranslateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTranslateView.swift; sourceTree = "<group>"; };
 		F888781A26E48E7892C98416 /* MacDeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacDeviceView.swift; sourceTree = "<group>"; };
 		FD7AAA6B89DC7E6DA6FA4F28 /* MacAssistantView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAssistantView.swift; sourceTree = "<group>"; };
@@ -62,6 +66,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2303C2124FBA73BF2089C5FA /* XiaoLinkCore in Frameworks */,
+				18413C9F241003B9934EA8E0 /* CoreAudio.framework in Frameworks */,
 				F596BAF0FDBB195609026673 /* CoreBluetooth.framework in Frameworks */,
 				D04F3599C3B7803DE5875855 /* IOBluetooth.framework in Frameworks */,
 				68FBD66D413CAB4873C08CC1 /* Network.framework in Frameworks */,
@@ -81,6 +86,7 @@
 				6C55EC6CC1DF3297A27B0900 /* AudioToolbox.framework */,
 				CA2456A6434FE29A2119CA11 /* AVFoundation.framework */,
 				2C70F7A60CD2771C1B512DF8 /* AVKit.framework */,
+				E8C24078690A591CCDBE6CBC /* CoreAudio.framework */,
 				99A8929B309361317FF555A6 /* CoreBluetooth.framework */,
 				C3DAFEE5D5517888B483E23D /* IOBluetooth.framework */,
 				A9443041963A9AE0FEDC38B1 /* Network.framework */,
@@ -110,6 +116,7 @@
 			isa = PBXGroup;
 			children = (
 				FD7AAA6B89DC7E6DA6FA4F28 /* MacAssistantView.swift */,
+				B4E63E7C69E856B78F0BC1C4 /* MacAudioRoute.swift */,
 				6BE9C608C194D389C8693E57 /* MacDesignSystem.swift */,
 				F888781A26E48E7892C98416 /* MacDeviceView.swift */,
 				10EDF1DA38AFED141B0967CE /* MacGalleryView.swift */,
@@ -221,6 +228,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7D8EDD4457515D191C74E25E /* MacAssistantView.swift in Sources */,
+				1A4D9E6299F1690DB0F7A67D /* MacAudioRoute.swift in Sources */,
 				FCEB1B77E499FF099D07337F /* MacDesignSystem.swift in Sources */,
 				128A47B40143682EE2893997 /* MacDeviceView.swift in Sources */,
 				DB3212C9B3CB8DCABAB4F20F /* MacGalleryView.swift in Sources */,

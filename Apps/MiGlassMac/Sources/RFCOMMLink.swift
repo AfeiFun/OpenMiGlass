@@ -133,14 +133,87 @@ public final class RFCOMMLink: NSObject, BluetoothLink, @unchecked Sendable {
         }
     }
 
-    /// 唤起已配对眼镜的经典蓝牙链路（同名设备优先，否则取全部疑似眼镜），连上或超过 `seconds` 后返回。
+    private static func normalizeMAC(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let cleaned = raw
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "-", with: ":")
+            .uppercased()
+        let parts = cleaned.split(separator: ":")
+        guard parts.count == 6,
+              parts.allSatisfy({ $0.count == 2 && $0.allSatisfy(\.isHexDigit) }) else {
+            return nil
+        }
+        return cleaned
+    }
+
+    private static func isLikelyGlassesName(_ name: String) -> Bool {
+        MacAudioRoute.isLikelyGlassesName(name)
+    }
+
+    /// 收集所有匹配眼镜的原始 IOBluetoothDevice 实例（保留同 MAC 的多条记录，且在 pairedDevices 缺失时按 MAC 直接回退查询）
+    @MainActor
+    private static func resolveMatchingBluetoothDevices(
+        name: String?,
+        address: String?,
+        connectedOnly: Bool
+    ) -> (devices: [IOBluetoothDevice], rawPairedCount: Int) {
+        let rawList = (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice]) ?? []
+        let normalizedTarget = normalizeMAC(address)
+
+        var matched: [IOBluetoothDevice] = []
+        var seenPointers = Set<ObjectIdentifier>()
+
+        func appendIfNew(_ dev: IOBluetoothDevice) {
+            if connectedOnly && !dev.isConnected() { return }
+            let oid = ObjectIdentifier(dev)
+            if seenPointers.insert(oid).inserted {
+                matched.append(dev)
+            }
+        }
+
+        // 1. 地址精确匹配（保留同 MAC 的全部底层实例，避免双模记录漏断其中之一）
+        if let target = normalizedTarget {
+            for dev in rawList {
+                if normalizeMAC(dev.addressString) == target {
+                    appendIfNew(dev)
+                }
+            }
+        }
+
+        // 2. 同名匹配
+        if matched.isEmpty, let name, !name.isEmpty {
+            for dev in rawList {
+                if let devName = dev.name, devName.caseInsensitiveCompare(name) == .orderedSame {
+                    appendIfNew(dev)
+                }
+            }
+        }
+
+        // 3. 全部疑似眼镜设备
+        if matched.isEmpty {
+            for dev in rawList {
+                if let devName = dev.name, isLikelyGlassesName(devName) {
+                    appendIfNew(dev)
+                }
+            }
+        }
+
+        // 4. 直接按已知 MAC 地址兜底（即使 pairedDevices() 列表未刷新或返回空也能直达系统蓝牙设备）
+        if let target = normalizedTarget,
+           let direct = IOBluetoothDevice(addressString: target.replacingOccurrences(of: ":", with: "-")) {
+            appendIfNew(direct)
+        }
+
+        return (matched, rawList.count)
+    }
+
+    /// 唤起已配对眼镜的经典蓝牙链路（地址 → 同名 → 疑似眼镜），连上或超过 `seconds` 后返回。
     /// 返回 nil 表示系统里没有已配对的眼镜
     @MainActor
-    public static func wakeClassicLink(name: String, seconds: Int = 8) async -> Bool? {
-        let glasses = pairedDevices().filter(\.isLikelyGlasses)
-        let sameName = glasses.filter { $0.name.caseInsensitiveCompare(name) == .orderedSame }
-        let devices = (sameName.isEmpty ? glasses : sameName)
-            .compactMap { IOBluetoothDevice(addressString: $0.address.replacingOccurrences(of: ":", with: "-")) }
+    public static func wakeClassicLink(name: String, address: String? = nil, seconds: Int = 8) async -> Bool? {
+        let resolved = resolveMatchingBluetoothDevices(name: name, address: address, connectedOnly: false)
+        let devices = resolved.devices
         guard !devices.isEmpty else { return nil }
         classicConnectTarget.closesOnConnect = false
         if devices.contains(where: { $0.isConnected() }) { return true }
@@ -154,27 +227,59 @@ public final class RFCOMMLink: NSObject, BluetoothLink, @unchecked Sendable {
         return false
     }
 
-    /// 断开已配对眼镜的系统级经典蓝牙基带，让眼镜可以被另一台设备接管。只处理已配对的眼镜，不会误断耳机等设备。
-    /// 在已连接的设备里按「地址 → 设备名 → 全部疑似眼镜」匹配。返回 true 表示已确认本机不再持有眼镜的经典链路
+    /// 断开已配对眼镜的系统级经典蓝牙基带，并切离 Mac 系统默认音频，让眼镜可以被另一台设备完整接管（含音频）。
+    /// 只处理已配对的眼镜，不会误断耳机等设备。返回 true 表示已确认本机不再持有眼镜的经典链路与音频输出。
     @MainActor
-    public static func releaseClassicLink(name: String? = nil, address: String? = nil, maxWaitSeconds: Double = 1.5) async -> Bool {
+    public static func releaseClassicLink(
+        name: String? = nil,
+        address: String? = nil,
+        maxWaitSeconds: Double = 1.5,
+        log: ((String) -> Void)? = nil
+    ) async -> Bool {
         // 唤起请求可能仍在寻呼：让它迟到连上时立刻断开，避免让出之后又把眼镜抢回来
         classicConnectTarget.closesOnConnect = true
 
-        let connected = pairedDevices().filter(\.isConnected)
-        let glasses = connected.filter(\.isLikelyGlasses)
-        let normalized = (address ?? "").trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "-", with: ":").uppercased()
-        var matched = connected.filter { $0.address == normalized }
-        if matched.isEmpty, let name {
-            matched = glasses.filter { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+        // 1. 先把 Mac 默认音频输出/输入切离眼镜，立即停止声音从眼镜播，并释放 coreaudiod 对 A2DP/HFP 的引用
+        for audioNote in MacAudioRoute.switchAwayFromGlassesIfNeeded() {
+            log?(L("接力：\(audioNote)", "Handoff: \(audioNote)"))
         }
-        if matched.isEmpty { matched = glasses }
 
-        let devices = matched.compactMap { IOBluetoothDevice(addressString: $0.address.replacingOccurrences(of: ":", with: "-")) }
-        for device in devices { _ = device.closeConnection() }
+        // 2. 收集全部匹配的原始 IOBluetoothDevice 实例（先看已连接，若为空且有地址也尝试直查）
+        var resolved = resolveMatchingBluetoothDevices(name: name, address: address, connectedOnly: true)
+        if resolved.devices.isEmpty {
+            let allMatched = resolveMatchingBluetoothDevices(name: name, address: address, connectedOnly: false)
+            if !allMatched.devices.isEmpty {
+                resolved = allMatched
+            }
+        }
+
+        let devices = resolved.devices
+        log?(L(
+            "接力：系统蓝牙检索到 \(resolved.rawPairedCount) 台已配对设备，匹配眼镜实例 \(devices.count) 个",
+            "Handoff: found \(resolved.rawPairedCount) paired Bluetooth device(s), \(devices.count) matching glasses instance(s)"
+        ))
+
+        if devices.isEmpty {
+            // 若系统根本没返回任何可断开的经典蓝牙对象，但音频仍指向眼镜，说明未真正释放
+            return !MacAudioRoute.isDefaultOutputOnGlasses()
+        }
+
+        for device in devices {
+            let wasConnected = device.isConnected()
+            let rc = device.closeConnection()
+            let devName = device.name ?? device.addressString ?? "glasses"
+            log?(L(
+                "接力：断开经典蓝牙「\(devName)」(connected=\(wasConnected)) -> rc=\(rc)",
+                "Handoff: closeConnection(\"\(devName)\", connected=\(wasConnected)) -> rc=\(rc)"
+            ))
+        }
 
         let deadline = ContinuousClock.now + .seconds(maxWaitSeconds)
-        while devices.contains(where: { $0.isConnected() }) {
+        while devices.contains(where: { $0.isConnected() }) || MacAudioRoute.isDefaultOutputOnGlasses() {
+            // 若音频路由在断开瞬间仍留在眼镜，再次尝试切离
+            if MacAudioRoute.isDefaultOutputOnGlasses() {
+                _ = MacAudioRoute.switchAwayFromGlassesIfNeeded()
+            }
             guard ContinuousClock.now < deadline else { return false }
             do { try await Task.sleep(for: .milliseconds(100)) } catch { return false }
         }

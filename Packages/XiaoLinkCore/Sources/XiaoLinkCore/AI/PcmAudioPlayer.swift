@@ -176,6 +176,8 @@ public final class PcmAudioPlayer: @unchecked Sendable {
             // 也能从视频对话残留的 .playAndRecord 正确切回眼镜扬声器
             do {
                 try audioSession.setCategory(.playback, mode: .spokenAudio, options: [.allowBluetoothA2DP, .duckOthers])
+                // 清除视频对话可能残留的 .speaker 强制输出覆盖，确保能路由到已连接的眼镜 A2DP 扬声器
+                try? audioSession.overrideOutputAudioPort(.none)
                 try audioSession.setActive(true)
                 didActivateAudioSession = true
             } catch {

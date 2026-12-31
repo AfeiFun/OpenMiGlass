@@ -1,6 +1,8 @@
 import AVFoundation
 import AVKit
+import Observation
 import SwiftUI
+import UIKit
 import XiaoLinkCore
 
 /// iOS 音频输出路由管理（绕开 O95 RTMP 期间静音眼镜 A2DP，且绝不触发 HFP SCO 踢断 RTMP）
@@ -58,9 +60,56 @@ public enum IOSAudioRoute {
         try? session.setActive(false, options: .notifyOthersOnDeactivation)
     }
 
-    private static func isLikelyGlassesPort(_ name: String) -> Bool {
+    public static func isLikelyGlassesPort(_ name: String) -> Bool {
         let lower = name.lowercased()
         return lower.contains("glass") || lower.contains("眼镜") || lower.contains("o95") || lower.contains("662d")
+    }
+}
+
+/// 实时监听 iOS 系统当前音频输出路由，用于检测 BLE 已连上但经典蓝牙 A2DP 音频尚未连回眼镜的场景
+@MainActor
+@Observable
+final class IOSAudioRouteMonitor {
+    private(set) var currentOutputName: String = ""
+    private(set) var isOutputOnGlasses: Bool = false
+
+    @ObservationIgnored nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
+
+    init() {
+        refresh()
+        let nc = NotificationCenter.default
+        let routeObs = nc.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.refresh() }
+        }
+        let activeObs = nc.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.refresh() }
+        }
+        observers = [routeObs, activeObs]
+    }
+
+    deinit {
+        for obs in observers {
+            NotificationCenter.default.removeObserver(obs)
+        }
+    }
+
+    func refresh() {
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+        if let glasses = outputs.first(where: { IOSAudioRoute.isLikelyGlassesPort($0.portName) }) {
+            currentOutputName = glasses.portName
+            isOutputOnGlasses = true
+        } else {
+            currentOutputName = outputs.first?.portName ?? L("iPhone 扬声器", "iPhone Speaker")
+            isOutputOnGlasses = false
+        }
     }
 }
 

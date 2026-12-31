@@ -197,7 +197,7 @@ struct MiGlassMacApp: App {
                 model.onLogAppended = { line in writeLogFile("[APP] \(line)") }
                 ble.onDebugLog = { line in writeLogFile("[BLE] \(line)") }
                 ble.prepareConnection = { name in
-                    let connected = await RFCOMMLink.wakeClassicLink(name: name)
+                    let connected = await RFCOMMLink.wakeClassicLink(name: name, address: model.selectedAddress)
                     writeLogFile("[BLE] 唤起经典蓝牙链路：\(connected.map { $0 ? "已连接" : "超时" } ?? "没有已配对的眼镜")")
                 }
                 // App 运行期间持续监听：即使不在设备页，iPhone 也能随时接管眼镜

@@ -93,7 +93,8 @@ final class MacHandoffController {
         // 对端最多等 1.5s，远端请求缩短轮询，保证能在超时前收到确认
         let released = await RFCOMMLink.releaseClassicLink(
             address: model.selectedAddress,
-            maxWaitSeconds: name == nil ? 1.5 : 0.8
+            maxWaitSeconds: name == nil ? 1.5 : 1.0,
+            log: { [weak model] msg in model?.appendLog(msg) }
         )
         guard operationID == id else { return }
         classicReleaseFailed = !released

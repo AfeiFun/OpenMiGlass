@@ -14,6 +14,7 @@ struct IOSDeviceView: View {
     @State private var showKeyEditor = false
     @State private var showAllNearbyDevices = false
     @State private var previewSnapItem: LocalMediaItem? = nil
+    @State private var audioRoute = IOSAudioRouteMonitor()
 
     private var recentVisualMedia: [LocalMediaItem] {
         Array(model.localMedia.filter { $0.kind != .audio }.prefix(8))
@@ -43,6 +44,31 @@ struct IOSDeviceView: View {
                     heroBannerCard
                         .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
                         .listRowBackground(Color.clear)
+                }
+
+                // BLE 已连上但经典蓝牙 A2DP 音频尚未连回眼镜时的清晰提示与原生路由入口
+                if model.isConnected && !model.videoChat.isActive && !audioRoute.isOutputOnGlasses {
+                    Section {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "speaker.wave.2.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(.orange)
+                                .padding(.top, 2)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(L("眼镜音频尚未连接（当前：\(audioRoute.currentOutputName)）",
+                                       "Glasses Audio Not Connected (\(audioRoute.currentOutputName))"))
+                                    .font(.subheadline.weight(.semibold))
+                                Text(L("BLE 控制已接管，但 iOS 限制 App 无法自动拉起经典蓝牙音频。请到系统「设置 → 蓝牙」点一下眼镜（或合拢再展开镜腿），连上后即可从眼镜出声；若已在列表里，可点右侧图标切换。",
+                                       "BLE control is active, but iOS prevents apps from auto-connecting classic Bluetooth audio. Tap the glasses in Settings → Bluetooth (or fold & unfold temples), or pick them via the route icon if already connected."))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 4)
+                            AudioRoutePickerButton()
+                                .frame(width: 34, height: 34)
+                        }
+                        .padding(.vertical, 4)
+                    }
                 }
 
                 // 连接后的快捷硬件控制磁贴
@@ -316,11 +342,13 @@ struct IOSDeviceView: View {
             .navigationTitle("MiGlass")
             .onAppear {
                 showKeyEditor = !model.isValidEncryptKey
+                audioRoute.refresh()
                 if !model.isConnected && !ble.isScanning {
                     ble.startScan()
                 }
             }
             .onChange(of: model.isConnected) { _, connected in
+                audioRoute.refresh()
                 if connected && ble.isScanning {
                     ble.stopScan()
                 }
