@@ -349,50 +349,65 @@ struct MacDeviceView: View {
         .shadow(color: Color.black.opacity(0.16), radius: 14, y: 6)
     }
 
-    /// 传统蓝牙（音频）状态与一键操作条：一眼看清 BLE 与传统蓝牙状态并可就地连接、切输出或断开
+    /// 传统蓝牙（音频）状态与一键操作条：以 CoreAudio 真实音频上线状态为准，所有操作提供明确即时反馈
     private var classicAudioBannerCard: AnyView? {
         if model.isConnected && !model.videoChat.isActive && (!classicAudio.isClassicAudioConnected || !classicAudio.isAudioOutputOnGlasses) {
             let needsClassicConnect = !classicAudio.isClassicAudioConnected
             return AnyView(
-                HStack(spacing: 12) {
-                    Image(systemName: needsClassicConnect ? "speaker.slash.circle.fill" : "speaker.wave.2.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(needsClassicConnect ? .orange : .blue)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(needsClassicConnect
-                             ? L("传统蓝牙尚未连接（当前输出：\(classicAudio.currentOutputName)）",
-                                 "Classic Bluetooth Not Connected (Output: \(classicAudio.currentOutputName))")
-                             : L("传统蓝牙已连接，但 Mac 声音尚未切到眼镜（当前：\(classicAudio.currentOutputName)）",
-                                 "Classic Bluetooth Connected, Output on \(classicAudio.currentOutputName)"))
-                            .font(.subheadline.weight(.semibold))
-                        Text(needsClassicConnect
-                             ? L("BLE 控制通道已就绪；点右侧按钮可拉起眼镜传统蓝牙并将声音切至眼镜。",
-                                 "BLE control is ready. Connect Classic Bluetooth to route Mac audio to the glasses.")
-                             : L("点右侧按钮可将 Mac 默认音频输出切换至小米 AI 眼镜。",
-                                 "Switch Mac default audio output to Xiaomi AI Glasses."))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    if needsClassicConnect {
-                        Button {
-                            connectClassicAudio()
-                        } label: {
-                            Label(classicAudio.isUpdatingClassicAudio ? L("连接中…", "Connecting…") : L("连接传统蓝牙", "Connect Classic BT"), systemImage: "headphones")
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 12) {
+                        Image(systemName: needsClassicConnect ? "speaker.slash.circle.fill" : "speaker.wave.2.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(needsClassicConnect ? .orange : .blue)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(needsClassicConnect
+                                 ? L("传统蓝牙尚未连接（当前输出：\(classicAudio.currentOutputName)）",
+                                     "Classic Bluetooth Not Connected (Output: \(classicAudio.currentOutputName))")
+                                 : L("传统蓝牙已连接，但 Mac 声音尚未切到眼镜（当前：\(classicAudio.currentOutputName)）",
+                                     "Classic Bluetooth Connected, Output on \(classicAudio.currentOutputName)"))
+                                .font(.subheadline.weight(.semibold))
+                            Text(needsClassicConnect
+                                 ? L("BLE 已连接，但系统尚未建立眼镜 A2DP 音频通道。可先点「连接传统蓝牙」尝试拉起，或直接打开系统蓝牙设置点一下眼镜。",
+                                     "BLE is connected, but macOS has not established the A2DP audio profile yet. Try Connect Classic BT or click the glasses in Bluetooth Settings.")
+                                 : L("点右侧按钮可将 Mac 默认音频输出切换至小米 AI 眼镜。",
+                                     "Switch Mac default audio output to Xiaomi AI Glasses."))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.orange)
-                        .disabled(classicAudio.isUpdatingClassicAudio || handoff.isSwitching)
-                    } else {
-                        Button {
-                            if let name = MacAudioRoute.switchToGlassesIfAvailable() {
-                                model.appendLog(L("已将 Mac 默认音频输出切至「\(name)」", "Switched Mac default audio output to \"\(name)\""))
+                        Spacer()
+                        if needsClassicConnect {
+                            HStack(spacing: 8) {
+                                Button {
+                                    connectClassicAudio()
+                                } label: {
+                                    Label(classicAudio.isUpdatingClassicAudio ? L("连接中…", "Connecting…") : L("连接传统蓝牙", "Connect Classic BT"), systemImage: "headphones")
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(.orange)
+                                .disabled(classicAudio.isUpdatingClassicAudio || handoff.isSwitching)
+
+                                Button {
+                                    openMacBluetoothSettings()
+                                } label: {
+                                    Label(L("打开蓝牙设置", "Bluetooth Settings"), systemImage: "gear")
+                                }
+                                .buttonStyle(.bordered)
                             }
-                            classicAudio.refresh()
-                        } label: {
-                            Label(L("切到眼镜出声", "Route Audio to Glasses"), systemImage: "speaker.wave.2.fill")
+                        } else {
+                            Button {
+                                switchMacOutputToGlasses()
+                            } label: {
+                                Label(L("切到眼镜出声", "Route Audio to Glasses"), systemImage: "speaker.wave.2.fill")
+                            }
+                            .buttonStyle(.borderedProminent)
                         }
-                        .buttonStyle(.borderedProminent)
+                    }
+
+                    if !classicAudio.actionFeedback.isEmpty {
+                        Text(classicAudio.actionFeedback)
+                            .font(.caption)
+                            .foregroundStyle(classicAudio.actionFeedbackIsError ? .orange : .green)
+                            .padding(.leading, 36)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -408,30 +423,38 @@ struct MacDeviceView: View {
             )
         }
 
-        if !model.isConnected && !model.isConnecting && classicAudio.isClassicAudioConnected {
+        if !model.isConnected && !model.isConnecting && (classicAudio.isClassicAudioConnected || classicAudio.isBasebandConnected) {
             return AnyView(
-                HStack(spacing: 12) {
-                    Image(systemName: "headphones.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(.orange)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("Mac 仍连接着眼镜传统蓝牙（当前输出：\(classicAudio.currentOutputName)）",
-                               "Mac Still Holds Glasses Classic Bluetooth (Output: \(classicAudio.currentOutputName))"))
-                            .font(.subheadline.weight(.semibold))
-                        Text(L("BLE 未连接，但传统蓝牙仍占着这台 Mac，可能影响 iPhone 等其他设备出声。",
-                               "BLE is disconnected, but Classic Bluetooth is still connected to this Mac and may block audio on other devices."))
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "headphones.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(.orange)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("Mac 仍连接着眼镜传统蓝牙（当前输出：\(classicAudio.currentOutputName)）",
+                                   "Mac Still Holds Glasses Classic Bluetooth (Output: \(classicAudio.currentOutputName))"))
+                                .font(.subheadline.weight(.semibold))
+                            Text(L("BLE 未连接，但传统蓝牙仍占着这台 Mac，可能影响 iPhone 等其他设备出声。",
+                                   "BLE is disconnected, but Classic Bluetooth is still connected to this Mac and may block audio on other devices."))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button {
+                            disconnectClassicAudio()
+                        } label: {
+                            Label(classicAudio.isUpdatingClassicAudio ? L("断开中…", "Disconnecting…") : L("断开传统蓝牙", "Disconnect Classic BT"), systemImage: "xmark.circle")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.orange)
+                        .disabled(classicAudio.isUpdatingClassicAudio || handoff.isSwitching)
+                    }
+                    if !classicAudio.actionFeedback.isEmpty {
+                        Text(classicAudio.actionFeedback)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(classicAudio.actionFeedbackIsError ? .orange : .green)
+                            .padding(.leading, 36)
                     }
-                    Spacer()
-                    Button {
-                        disconnectClassicAudio()
-                    } label: {
-                        Label(classicAudio.isUpdatingClassicAudio ? L("断开中…", "Disconnecting…") : L("断开传统蓝牙", "Disconnect Classic BT"), systemImage: "xmark.circle")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.orange)
-                    .disabled(classicAudio.isUpdatingClassicAudio || handoff.isSwitching)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -449,25 +472,57 @@ struct MacDeviceView: View {
         return nil
     }
 
+    private func switchMacOutputToGlasses() {
+        classicAudio.refresh()
+        if let name = MacAudioRoute.switchToGlassesIfAvailable() {
+            classicAudio.actionFeedbackIsError = false
+            classicAudio.actionFeedback = L("已将 Mac 默认音频切换至「\(name)」", "Switched Mac default audio to \"\(name)\"")
+            model.appendLog(classicAudio.actionFeedback)
+        } else {
+            classicAudio.actionFeedbackIsError = true
+            classicAudio.actionFeedback = L(
+                "未在 macOS 音频设备中找到眼镜，请点「打开蓝牙设置」连接一下眼镜后再试",
+                "Glasses audio device not found in macOS; open Bluetooth Settings and connect the glasses first"
+            )
+            model.appendLog(classicAudio.actionFeedback)
+        }
+        classicAudio.refresh()
+    }
+
+    private func openMacBluetoothSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     private func connectClassicAudio() {
         guard !classicAudio.isUpdatingClassicAudio else { return }
         classicAudio.isUpdatingClassicAudio = true
+        classicAudio.actionFeedbackIsError = false
+        classicAudio.actionFeedback = L("正在尝试拉起传统蓝牙音频通道…", "Attempting to connect Classic Bluetooth audio…")
         Task { @MainActor in
             defer {
                 classicAudio.isUpdatingClassicAudio = false
                 classicAudio.refresh()
             }
             let targetName = unifiedCandidates.first(where: { $0.isLikelyGlasses })?.name ?? "Xiaomi AI Glasses"
-            let ok = await RFCOMMLink.wakeClassicLink(name: targetName, address: model.selectedAddress, seconds: 8)
-            if ok == true {
-                try? await Task.sleep(for: .milliseconds(400))
-                if let name = MacAudioRoute.switchToGlassesIfAvailable() {
-                    model.appendLog(L("传统蓝牙已连接，Mac 默认输出已切至「\(name)」", "Classic Bluetooth connected; Mac output switched to \"\(name)\""))
-                } else {
-                    model.appendLog(L("传统蓝牙已连接", "Classic Bluetooth connected"))
-                }
+            _ = await RFCOMMLink.wakeClassicLink(name: targetName, address: model.selectedAddress, seconds: 5)
+            // 最多等待 2s 让 coreaudiod 注册 A2DP 设备
+            for _ in 0..<8 {
+                if MacAudioRoute.hasGlassesAudioDevice() { break }
+                try? await Task.sleep(for: .milliseconds(250))
+            }
+            if let name = MacAudioRoute.switchToGlassesIfAvailable() {
+                classicAudio.actionFeedbackIsError = false
+                classicAudio.actionFeedback = L("传统蓝牙已连接，Mac 默认输出已切至「\(name)」", "Classic Bluetooth connected; Mac output switched to \"\(name)\"")
+                model.appendLog(classicAudio.actionFeedback)
             } else {
-                model.appendLog(L("拉起眼镜传统蓝牙超时，请确认眼镜已展开且未被其他设备占用", "Timed out connecting glasses Classic Bluetooth"))
+                classicAudio.actionFeedbackIsError = true
+                classicAudio.actionFeedback = L(
+                    "macOS 未自动建立 A2DP 音频通道（可能仅连了 BLE 或音频仍在 iPhone 上）。请点右侧「打开蓝牙设置」在列表里点一下眼镜。",
+                    "macOS did not start the A2DP audio profile automatically. Click Bluetooth Settings on the right and connect the glasses there."
+                )
+                model.appendLog(classicAudio.actionFeedback)
             }
         }
     }
@@ -475,16 +530,22 @@ struct MacDeviceView: View {
     private func disconnectClassicAudio() {
         guard !classicAudio.isUpdatingClassicAudio else { return }
         classicAudio.isUpdatingClassicAudio = true
+        classicAudio.actionFeedbackIsError = false
+        classicAudio.actionFeedback = L("正在断开传统蓝牙…", "Disconnecting Classic Bluetooth…")
         Task { @MainActor in
             defer {
                 classicAudio.isUpdatingClassicAudio = false
                 classicAudio.refresh()
             }
-            _ = await RFCOMMLink.releaseClassicLink(
+            let ok = await RFCOMMLink.releaseClassicLink(
                 address: model.selectedAddress,
                 maxWaitSeconds: 1.5,
                 log: { [weak model] msg in model?.appendLog(msg) }
             )
+            classicAudio.actionFeedbackIsError = !ok
+            classicAudio.actionFeedback = ok
+                ? L("已断开眼镜传统蓝牙并恢复 Mac 音频输出", "Disconnected Classic Bluetooth and restored Mac audio output")
+                : L("系统仍占用传统蓝牙，请打开「系统设置 → 蓝牙」手动断开", "macOS still holds Classic Bluetooth; disconnect it in System Settings → Bluetooth")
         }
     }
 

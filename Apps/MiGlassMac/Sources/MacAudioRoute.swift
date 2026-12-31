@@ -33,7 +33,19 @@ enum MacAudioRoute {
         return L("系统默认", "System Default")
     }
 
-    /// 当眼镜经典蓝牙音频设备已在 CoreAudio 中出现时，将 Mac 默认输出切换到眼镜
+    /// CoreAudio 中是否存在可用的小米眼镜音频输出设备（真正建立了 A2DP/音频通道，排除仅有 BLE GATT ACL 的假连接）
+    static func hasGlassesAudioDevice() -> Bool {
+        for id in allAudioDeviceIDs() {
+            if hasChannels(id, isInput: false),
+               let name = deviceName(id),
+               isLikelyGlassesName(name) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// 当眼镜传统蓝牙音频设备已在 CoreAudio 中出现时，将 Mac 默认输出与系统提示音切换到眼镜
     @discardableResult
     static func switchToGlassesIfAvailable() -> String? {
         let allDevices = allAudioDeviceIDs()
@@ -43,7 +55,9 @@ enum MacAudioRoute {
                   isLikelyGlassesName(name) else {
                 continue
             }
-            if setDefaultDevice(id, selector: kAudioHardwarePropertyDefaultOutputDevice) {
+            let okOut = setDefaultDevice(id, selector: kAudioHardwarePropertyDefaultOutputDevice)
+            _ = setDefaultDevice(id, selector: kAudioHardwarePropertyDefaultSystemOutputDevice)
+            if okOut {
                 return name
             }
         }

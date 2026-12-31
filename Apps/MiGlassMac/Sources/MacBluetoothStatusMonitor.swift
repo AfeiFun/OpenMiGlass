@@ -5,18 +5,23 @@ import IOBluetooth
 import Observation
 import XiaoLinkCore
 
-/// 实时监听 Mac 端眼镜「音频蓝牙（经典蓝牙 A2DP/HFP）」连接状态与系统默认音频输出路由
+/// 实时监听 Mac 端眼镜「传统蓝牙（音频 A2DP）」连接状态与系统默认音频输出路由
 @MainActor
 @Observable
 final class MacBluetoothStatusMonitor {
-    /// 眼镜的经典蓝牙（A2DP/HFP）是否已连接到这台 Mac
+    /// 眼镜的传统音频蓝牙（A2DP）是否已真正上线（以 CoreAudio 中存在眼镜输出设备为准，排除仅有 BLE GATT ACL 的假连接）
     private(set) var isClassicAudioConnected: Bool = false
+    /// 系统 IOBluetooth 基带是否仍处于连接态（包含 A2DP 或残留 ACL/HFP）
+    private(set) var isBasebandConnected: Bool = false
     /// Mac 当前系统默认音频输出是否指向眼镜
     private(set) var isAudioOutputOnGlasses: Bool = false
     /// 当前系统默认输出设备名称
     private(set) var currentOutputName: String = ""
-    /// 正在主动连接或断开经典音频蓝牙
+    /// 正在主动连接或断开传统蓝牙
     var isUpdatingClassicAudio: Bool = false
+    /// 最近一次音频/传统蓝牙按钮操作的即时反馈
+    var actionFeedback: String = ""
+    var actionFeedbackIsError: Bool = false
 
     @ObservationIgnored nonisolated(unsafe) private var targetAddress: String?
     @ObservationIgnored nonisolated(unsafe) private var connectNotif: IOBluetoothUserNotification?
@@ -102,9 +107,14 @@ final class MacBluetoothStatusMonitor {
     func refresh() {
         let matched = matchedGlassesDevices()
         let connectedDevices = matched.filter { $0.isConnected() }
-        isClassicAudioConnected = !connectedDevices.isEmpty
+        isBasebandConnected = !connectedDevices.isEmpty
+        isClassicAudioConnected = MacAudioRoute.hasGlassesAudioDevice()
         isAudioOutputOnGlasses = MacAudioRoute.isDefaultOutputOnGlasses()
         currentOutputName = MacAudioRoute.currentDefaultOutputName()
+        if isClassicAudioConnected && isAudioOutputOnGlasses {
+            actionFeedback = ""
+            actionFeedbackIsError = false
+        }
 
         // 为当前已连接的眼镜实例挂载断连监听，断开时立即刷新状态
         for n in disconnectNotifs { n.unregister() }
