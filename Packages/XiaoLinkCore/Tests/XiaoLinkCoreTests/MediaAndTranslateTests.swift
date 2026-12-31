@@ -1475,4 +1475,93 @@ final class HotspotMediaSyncTests: XCTestCase {
         XCTAssertTrue(done, "断连后不应继续等到 15s 超时")
         XCTAssertTrue(model.mediaSyncFailed)
     }
+
+    func testAr1SilentWhileSystemCoreRespondsFlagsOccupationAndClearsOnRecovery() async throws {
+        let connector = MockHotspotConnector()
+        let token = Proto.fromHex("00112233445566778899aabbccddeeff")!
+        let localLink = MockGlassesLink(token: token)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ar1_test_\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let suite = "miglass.ar1.\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+
+        let model = GlassesAppModel(
+            phoneModel: "Test",
+            defaults: UserDefaults(suiteName: suite)!,
+            secretStore: MockSecretStore(),
+            mediaStore: LocalMediaStore(baseDirectory: dir),
+            aiHistoryStore: AiHistoryStore(directory: dir.appendingPathComponent("hist")),
+            hotspotConnector: connector
+        )
+        model.encryptKeyHex = "00112233445566778899aabbccddeeff"
+        model.ar1ProbeInitialDelaySeconds = 0.08
+        model.ar1ProbeFollowupDelaySeconds = 0.08
+        model.connect(using: localLink)
+
+        let ready = await waitUntil { model.isConnected }
+        XCTAssertTrue(ready)
+
+        // 只注入小核 type=2 id=1 回包，不发任何 type=18/14/23
+        let sysReply = Proto.encode { w in
+            w.uint(1, 2); w.uint(2, 1)
+        }
+        model.ingestPacketForTesting(sysReply)
+
+        let flagged = await waitUntil(seconds: 1.5) { model.isAr1ChannelSuspectedOccupied }
+        XCTAssertTrue(flagged, "仅小核回包而 AR1 持续静默时应标记为疑似被其他设备占用")
+        XCTAssertFalse(model.isAr1ChannelResponsive)
+
+        // 应至少补发过一次 mediaSummary (type=18, id=14) 探测
+        let sentSummary = localLink.sentEncryptedPackets.contains { pkt in
+            guard let env = try? Proto.decode(pkt) else { return false }
+            return Proto.scalar(env, 1) == 18 && Proto.scalar(env, 2) == 14
+        }
+        XCTAssertTrue(sentSummary, "探测期应自动补发一次 type=18 id=14 媒体统计探测")
+
+        // 收到 AR1 的 type=18 回包后，立即恢复并清除警告
+        let ar1Reply = Proto.encode { w in
+            w.uint(1, 18); w.uint(2, 16)
+        }
+        model.ingestPacketForTesting(ar1Reply)
+        XCTAssertTrue(model.isAr1ChannelResponsive)
+        XCTAssertFalse(model.isAr1ChannelSuspectedOccupied)
+
+        model.disconnect()
+        XCTAssertFalse(model.isAr1ChannelResponsive)
+        XCTAssertFalse(model.isAr1ChannelSuspectedOccupied)
+    }
+
+    func testAr1ResponsiveImmediatelyDoesNotFlagOccupation() async throws {
+        let connector = MockHotspotConnector()
+        let token = Proto.fromHex("00112233445566778899aabbccddeeff")!
+        let localLink = MockGlassesLink(token: token)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ar1_ok_\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let suite = "miglass.ar1ok.\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+
+        let model = GlassesAppModel(
+            phoneModel: "Test",
+            defaults: UserDefaults(suiteName: suite)!,
+            secretStore: MockSecretStore(),
+            mediaStore: LocalMediaStore(baseDirectory: dir),
+            aiHistoryStore: AiHistoryStore(directory: dir.appendingPathComponent("hist")),
+            hotspotConnector: connector
+        )
+        model.encryptKeyHex = "00112233445566778899aabbccddeeff"
+        model.ar1ProbeInitialDelaySeconds = 0.08
+        model.ar1ProbeFollowupDelaySeconds = 0.08
+        model.connect(using: localLink)
+
+        let ready = await waitUntil { model.isConnected }
+        XCTAssertTrue(ready)
+
+        model.ingestPacketForTesting(Proto.encode { w in w.uint(1, 2); w.uint(2, 1) })
+        model.ingestPacketForTesting(Proto.encode { w in w.uint(1, 18); w.uint(2, 21) })
+        try await Task.sleep(for: .milliseconds(250))
+
+        XCTAssertTrue(model.isAr1ChannelResponsive)
+        XCTAssertFalse(model.isAr1ChannelSuspectedOccupied)
+        model.disconnect()
+    }
 }

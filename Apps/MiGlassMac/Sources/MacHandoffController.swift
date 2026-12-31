@@ -18,6 +18,8 @@ final class MacHandoffController {
     private let coordinator: DeviceHandoffCoordinator
     /// 每次让出或接管都会递增；接管等待期间若变化，说明已被新的操作取代
     private var operationID = 0
+    /// 已自动尝试过 AR1 重接管的连接代次，避免同一会话反复循环重连
+    private var lastAutoReclaimedGeneration: UInt64 = 0
 
     init() {
         let computerName = SCDynamicStoreCopyComputerName(nil, nil) as String?
@@ -68,6 +70,49 @@ final class MacHandoffController {
         } else if hasYielded {
             RFCOMMLink.startYieldGuard(address: model.selectedAddress, log: { [weak model] msg in model?.appendLog(msg) })
         }
+    }
+
+    /// 当检测到 AR1 通道被后台设备占用且对端已回到前台上线时，每个连接代次自动触发一次「通知对端让出 + 重连」
+    func autoReclaimIfPeerAvailable(model: GlassesAppModel, connect: @escaping @MainActor () -> Void) {
+        guard model.isConnected,
+              model.isAr1ChannelSuspectedOccupied,
+              !peers.isEmpty,
+              !isSwitching,
+              lastAutoReclaimedGeneration != model.connectionGeneration else {
+            return
+        }
+        lastAutoReclaimedGeneration = model.connectionGeneration
+        model.appendLog(L(
+            "接力：检测到 \(peerNames) 已上线，自动通知其让出并重新接管完整眼镜通道…",
+            "Handoff: detected \(peerNames) online; automatically requesting release and reconnecting…"
+        ))
+        Task { await reclaimAr1(model: model, connect: connect) }
+    }
+
+    /// 主动重新接管完整通道：先通知在线对端让出，再断开当前仅连小核的 BLE 并重新连接
+    func reclaimAr1(model: GlassesAppModel, connect: @escaping @MainActor () -> Void) async {
+        guard !isSwitching else { return }
+        let id = beginOperation()
+        defer { endOperation(id) }
+
+        if !peers.isEmpty {
+            model.appendLog(L("接力：正在通知 \(peerNames) 让出眼镜…", "Handoff: asking \(peerNames) to release the glasses…"))
+            let released = await coordinator.requestPeersToRelease()
+            model.appendLog(released.isEmpty
+                ? L("接力：未收到对端确认，仍断开当前 BLE 重试接管", "Handoff: no peer confirmed; reconnecting anyway")
+                : L("接力：\(released.joined(separator: "、")) 已让出眼镜，正在重新连接…", "Handoff: \(released.joined(separator: ", ")) released the glasses; reconnecting…"))
+        } else {
+            model.appendLog(L("接力：正在断开并重新连接眼镜以重新获取拍照/媒体/AI 通道…", "Handoff: reconnecting to reclaim the glasses AR1 channel…"))
+        }
+
+        guard operationID == id else { return }
+        model.disconnect()
+        // 给眼镜一点时间清理旧的双 BLE 槽位并恢复单点 AR1 绑定
+        try? await Task.sleep(for: .milliseconds(450))
+        guard operationID == id, !model.isConnected, !model.isConnecting else { return }
+        RFCOMMLink.stopYieldGuard()
+        connect()
+        if model.isConnecting { clearYielded() }
     }
 
     /// 眼镜已连上，或用户忘记了眼镜

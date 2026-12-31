@@ -46,6 +46,48 @@ struct IOSDeviceView: View {
                         .listRowBackground(Color.clear)
                 }
 
+                // 拍照/媒体/AI 大核通道疑似被另一台设备占用时的提示卡片
+                if model.isConnected && model.isAr1ChannelSuspectedOccupied {
+                    Section {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(.orange)
+                                    .padding(.top, 2)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(L("拍照 / 媒体 / AI 通道可能被另一台设备占用",
+                                           "Photo / Media / AI Channel May Be Held by Another Device"))
+                                        .font(.subheadline.weight(.semibold))
+                                    Text(handoff.peers.isEmpty
+                                         ? L("BLE 仅连上了眼镜小核（另一台设备如 Mac 可能仍连着眼镜）。请先在另一端点击「让出给其他设备」，或点下方「重新接管」。",
+                                             "BLE only reached the low-power core. Release the glasses on the other device, or tap Reclaim below.")
+                                         : L("检测到 \(handoff.peerNames) 在线，可点下方「重新接管」通知其让出并重新连接。",
+                                             "\(handoff.peerNames) is online. Tap Reclaim to ask it to release and reconnect."))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            HStack {
+                                Button {
+                                    let target = visibleDevices.first.map { ($0.id, $0.name) }
+                                    Task { await handoff.reclaimAr1(target: target) }
+                                } label: {
+                                    Label(handoff.isSwitching ? L("接管中…", "Reclaiming…") : L("重新接管", "Reclaim"), systemImage: "arrow.triangle.2.circlepath")
+                                        .font(.caption.weight(.semibold))
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(.orange)
+                                .controlSize(.small)
+                                .disabled(handoff.isSwitching)
+                                Spacer()
+                            }
+                            .padding(.leading, 30)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+
                 // BLE 已连上但传统蓝牙 A2DP 音频尚未连回眼镜时的清晰提示与原生路由入口
                 if model.isConnected && !model.videoChat.isActive && !audioRoute.isOutputOnGlasses {
                     Section {
@@ -355,6 +397,14 @@ struct IOSDeviceView: View {
             }
             .onChange(of: model.isValidEncryptKey) { _, valid in
                 if valid { showKeyEditor = false }
+            }
+            .onChange(of: model.isAr1ChannelSuspectedOccupied) { _, occupied in
+                if occupied {
+                    handoff.autoReclaimIfPeerAvailable(target: visibleDevices.first.map { ($0.id, $0.name) })
+                }
+            }
+            .onChange(of: handoff.peers) { _, _ in
+                handoff.autoReclaimIfPeerAvailable(target: visibleDevices.first.map { ($0.id, $0.name) })
             }
             .sheet(isPresented: $showCloudSheet) {
                 cloudLoginSheet

@@ -24,6 +24,8 @@ final class IOSHandoffController {
     /// 每次让出或接管都会递增；接管等待期间若变化，说明已被新的操作取代
     private var operationID = 0
     private var listeningSince = ContinuousClock.now
+    /// 已自动尝试过 AR1 重接管的连接代次，避免同一会话反复循环重连
+    private var lastAutoReclaimedGeneration: UInt64 = 0
 
     init(model: GlassesAppModel, ble: IOSBleManager, autoReconnect: IOSAutoReconnectController) {
         self.model = model
@@ -108,6 +110,51 @@ final class IOSHandoffController {
         if ble.bluetoothState != .poweredOn {
             model.appendLog(L("接力：\(ble.bluetoothStateText)，蓝牙就绪后会自动连接", "Handoff: \(ble.bluetoothStateText); will connect once Bluetooth is ready"))
         }
+    }
+
+    /// 当检测到 AR1 通道被另一台设备占用且对端在线时，每个连接代次自动触发一次「通知对端让出 + 重连」
+    func autoReclaimIfPeerAvailable(target: (id: UUID, name: String)?) {
+        guard model.isConnected,
+              model.isAr1ChannelSuspectedOccupied,
+              !peers.isEmpty,
+              !isSwitching,
+              lastAutoReclaimedGeneration != model.connectionGeneration else {
+            return
+        }
+        lastAutoReclaimedGeneration = model.connectionGeneration
+        model.appendLog(L(
+            "接力：检测到 \(peerNames) 在线，自动通知其让出并重新接管完整眼镜通道…",
+            "Handoff: detected \(peerNames) online; automatically requesting release and reconnecting…"
+        ))
+        Task { await reclaimAr1(target: target) }
+    }
+
+    /// 主动重新接管完整通道：通知在线对端让出 → 断开当前半残 BLE → 重连
+    func reclaimAr1(target: (id: UUID, name: String)?) async {
+        guard !isSwitching else { return }
+        operationID += 1
+        let id = operationID
+        isSwitching = true
+        defer { if operationID == id { isSwitching = false } }
+
+        clearYielded()
+        autoReconnect.resumeByUser()
+
+        if !peers.isEmpty {
+            model.appendLog(L("接力：正在通知 \(peerNames) 让出眼镜…", "Handoff: asking \(peerNames) to release the glasses…"))
+            let released = await coordinator.requestPeersToRelease()
+            model.appendLog(released.isEmpty
+                ? L("接力：未收到对端确认，仍断开当前 BLE 重试接管", "Handoff: no peer confirmed; reconnecting anyway")
+                : L("接力：\(released.joined(separator: "、")) 已让出眼镜，正在重新连接…", "Handoff: \(released.joined(separator: ", ")) released the glasses; reconnecting…"))
+        } else {
+            model.appendLog(L("接力：正在断开并重新连接眼镜以重新获取拍照/媒体/AI 通道…", "Handoff: reconnecting to reclaim the glasses AR1 channel…"))
+        }
+
+        guard operationID == id else { return }
+        model.disconnect()
+        try? await Task.sleep(for: .milliseconds(450))
+        guard operationID == id, !model.isConnected, !model.isConnecting else { return }
+        autoReconnect.tryConnectNow(model: model, ble: ble, reason: L("重新接管眼镜", "reclaim glasses"), preferredTarget: target)
     }
 
     /// 开始接管，或用户忘记了眼镜

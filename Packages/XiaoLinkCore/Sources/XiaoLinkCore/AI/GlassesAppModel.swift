@@ -85,6 +85,13 @@ public final class GlassesAppModel {
     public var connectionDetail: String = ""
     /// 连接状态变更回调（脱离 SwiftUI 视图树，供 iOS 纯后台唤醒时直接监听断连与重挂持久连接）
     public var onConnectionStateChanged: ((_ old: WearSession.State, _ new: WearSession.State) -> Void)? = nil
+    /// 本次连接是否已收到高通 AR1 大核回包（type=14/18/23：拍照/媒体/AI/MIS）
+    public private(set) var isAr1ChannelResponsive: Bool = false
+    /// 已收到小核回包（type=2）但大核通道持续无响应：常见于另一台设备（如后台的 iPhone/Mac）仍连着眼镜 BLE
+    public private(set) var isAr1ChannelSuspectedOccupied: Bool = false
+    /// AR1 通道探测等待时长（可供单元测试缩短）
+    public var ar1ProbeInitialDelaySeconds: Double = 3.5
+    public var ar1ProbeFollowupDelaySeconds: Double = 1.5
 
     /// 经典蓝牙 MAC（macOS SPP / 小米云设备 MAC）
     public var selectedAddress: String {
@@ -195,7 +202,9 @@ public final class GlassesAppModel {
     private var activeLink: BluetoothLink?
     private var session: WearSession?
     private var connectTask: Task<Void, Never>?
-    private var connectionGeneration: UInt64 = 0
+    public private(set) var connectionGeneration: UInt64 = 0
+    private var sawSystemReplyThisSession: Bool = false
+    private var ar1ProbeTask: Task<Void, Never>? = nil
     private var latestPreviewGeneration: Int = 0
     private let sessionRouter = LiveSessionRouter()
 
@@ -504,6 +513,7 @@ public final class GlassesAppModel {
                                     self.session?.send(GlassesCommands.mediaSyncList())
                                     self.session?.send(GlassesCommands.aivsStatus(voice: 0, tts: 0))
                                     self.appendLog(L("已同步时间并拉取眼镜状态、设置与媒体列表", "Synced time and requested status, settings & media list"))
+                                    self.startAr1HealthProbe(generation: gen)
                                 }
                             }
                         },
@@ -1017,6 +1027,46 @@ public final class GlassesAppModel {
         resetAiImageBuffer()
         isCustomStreaming = false
         isAudioRecording = false
+        ar1ProbeTask?.cancel()
+        ar1ProbeTask = nil
+        sawSystemReplyThisSession = false
+        isAr1ChannelResponsive = false
+        isAr1ChannelSuspectedOccupied = false
+    }
+
+    private func startAr1HealthProbe(generation gen: UInt64) {
+        ar1ProbeTask?.cancel()
+        sawSystemReplyThisSession = false
+        isAr1ChannelResponsive = false
+        isAr1ChannelSuspectedOccupied = false
+        let initialDelay = max(0.05, ar1ProbeInitialDelaySeconds)
+        let followupDelay = max(0.05, ar1ProbeFollowupDelaySeconds)
+        ar1ProbeTask = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(for: .seconds(initialDelay))
+            } catch {
+                return
+            }
+            guard let self, self.connectionGeneration == gen, self.isConnected, !self.isAr1ChannelResponsive else { return }
+            // 先补发一次轻量媒体统计探测，排除 AR1 刚唤醒慢半拍
+            self.session?.send(GlassesCommands.mediaSummary())
+            do {
+                try await Task.sleep(for: .seconds(followupDelay))
+            } catch {
+                return
+            }
+            guard self.connectionGeneration == gen,
+                  self.isConnected,
+                  !self.isAr1ChannelResponsive,
+                  self.sawSystemReplyThisSession else {
+                return
+            }
+            self.isAr1ChannelSuspectedOccupied = true
+            self.appendLog(L(
+                "检测到眼镜小核响应正常，但拍照/媒体/AI 通道无回包，疑似另一台设备正在后台占用眼镜 BLE",
+                "Glasses low-power core responded, but photo/media/AI channel is silent — another device may hold BLE in background"
+            ))
+        }
     }
 
     private func nextThumbnail() {
@@ -1668,6 +1718,18 @@ public final class GlassesAppModel {
     }
 
     private func handlePacket(_ packet: Data) {
+        if let envelope = try? Proto.decode(packet), let pktType = Proto.scalar(envelope, 1) {
+            if pktType == 2 {
+                sawSystemReplyThisSession = true
+            } else if pktType == 14 || pktType == 18 || pktType == 23 {
+                isAr1ChannelResponsive = true
+                if isAr1ChannelSuspectedOccupied {
+                    isAr1ChannelSuspectedOccupied = false
+                }
+                ar1ProbeTask?.cancel()
+                ar1ProbeTask = nil
+            }
+        }
         if let s = GlassesSettings.parse(packet) {
             settingsData = s
         }

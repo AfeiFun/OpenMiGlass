@@ -31,6 +31,9 @@ struct MacDeviceView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 heroBannerCard
+                if model.isConnected && model.isAr1ChannelSuspectedOccupied {
+                    ar1OccupiedBannerCard
+                }
                 if let audioBanner = classicAudioBannerCard {
                     audioBanner
                 }
@@ -69,6 +72,14 @@ struct MacDeviceView: View {
         }
         .onChange(of: handoff.hasYielded) { _, _ in
             classicAudio.refresh()
+        }
+        .onChange(of: model.isAr1ChannelSuspectedOccupied) { _, occupied in
+            if occupied {
+                handoff.autoReclaimIfPeerAvailable(model: model) { connectPrimary() }
+            }
+        }
+        .onChange(of: handoff.peers) { _, _ in
+            handoff.autoReclaimIfPeerAvailable(model: model) { connectPrimary() }
         }
         .onChange(of: model.connectionState) { _, state in
             if state == .failed, let fallback = pendingFallbackSPP {
@@ -347,6 +358,46 @@ struct MacDeviceView: View {
                 )
         )
         .shadow(color: Color.black.opacity(0.16), radius: 14, y: 6)
+    }
+
+    /// 拍照/媒体/AI 大核通道疑似被后台其他设备占用时的提示卡片与自动/手动重接管入口
+    private var ar1OccupiedBannerCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.title2)
+                .foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L("拍照 / 媒体 / AI 通道可能被另一台设备占用",
+                       "Photo / Media / AI Channel May Be Held by Another Device"))
+                    .font(.subheadline.weight(.semibold))
+                Text(handoff.peers.isEmpty
+                     ? L("BLE 仅连上了眼镜小核（常见于 iPhone 在后台仍连着眼镜）。点亮 iPhone 打开 MiGlass 后会自动让出并重连，也可直接点右侧「重新接管」。",
+                         "BLE only reached the low-power core (often because iPhone still holds BLE in background). Open MiGlass on iPhone to auto-handoff, or click Reclaim.")
+                     : L("检测到 \(handoff.peerNames) 在线，点击右侧「重新接管」可通知其让出并重新获取完整通道。",
+                         "\(handoff.peerNames) is online. Click Reclaim to ask it to release and reconnect."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button {
+                Task { await handoff.reclaimAr1(model: model) { connectPrimary() } }
+            } label: {
+                Label(handoff.isSwitching ? L("接管中…", "Reclaiming…") : L("重新接管", "Reclaim"), systemImage: "arrow.triangle.2.circlepath")
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.orange)
+            .disabled(handoff.isSwitching)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color.orange.opacity(0.11))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Color.orange.opacity(0.32), lineWidth: 1)
+        )
     }
 
     /// 传统蓝牙（音频）状态与一键操作条：以 CoreAudio 真实音频上线状态为准，所有操作提供明确即时反馈
