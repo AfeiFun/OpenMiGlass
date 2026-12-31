@@ -88,6 +88,28 @@ struct IOSDeviceView: View {
                     }
                 }
 
+                // BLE 已断开/已让出，但 iPhone 传统蓝牙音频仍连着眼镜时的明确提示（与 Mac 端对称）
+                if !model.isConnected && !model.isConnecting && audioRoute.isOutputOnGlasses {
+                    Section {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "headphones.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(.orange)
+                                .padding(.top, 2)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(L("iPhone 仍连接着眼镜传统蓝牙（音频占用中）",
+                                       "iPhone Still Holds Glasses Classic Bluetooth"))
+                                    .font(.subheadline.weight(.semibold))
+                                Text(L("App 的 BLE 已释放，但 iOS 不允许 App 断开系统传统蓝牙。若另一台设备（如 Mac）无法从眼镜出声，请下拉控制中心长按「蓝牙」图标点一下眼镜断开。",
+                                       "App BLE is released, but iOS blocks apps from disconnecting system Classic Bluetooth. Swipe down Control Center, long-press Bluetooth, and tap your glasses to disconnect audio."))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+
                 // BLE 已连上但传统蓝牙 A2DP 音频尚未连回眼镜时的清晰提示与原生路由入口
                 if model.isConnected && !model.videoChat.isActive && !audioRoute.isOutputOnGlasses {
                     Section {
@@ -514,8 +536,8 @@ struct IOSDeviceView: View {
                     }
                     .disabled(!canTakeOver)
                     .opacity(canTakeOver ? 1 : 0.5)
-                    // 未连接但仍在后台等待自动重连时，也允许明确让出
-                    if !handoff.hasYielded && !autoReconnect.userPaused && hasRememberedGlasses {
+                    // 只要尚未处于「已让出」状态（即使刚点过断开连接），都允许明确点「让出给其他设备」
+                    if !handoff.hasYielded {
                         heroButton(L("让出给其他设备", "Hand Off"), icon: "arrow.left.arrow.right") {
                             handoff.release()
                         }
