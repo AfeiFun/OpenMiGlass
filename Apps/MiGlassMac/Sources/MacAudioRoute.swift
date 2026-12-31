@@ -24,6 +24,32 @@ enum MacAudioRoute {
         return false
     }
 
+    static func currentDefaultOutputName() -> String {
+        if let id = defaultDeviceID(selector: kAudioHardwarePropertyDefaultOutputDevice),
+           let name = deviceName(id),
+           !name.isEmpty {
+            return name
+        }
+        return L("系统默认", "System Default")
+    }
+
+    /// 当眼镜经典蓝牙音频设备已在 CoreAudio 中出现时，将 Mac 默认输出切换到眼镜
+    @discardableResult
+    static func switchToGlassesIfAvailable() -> String? {
+        let allDevices = allAudioDeviceIDs()
+        for id in allDevices {
+            guard hasChannels(id, isInput: false),
+                  let name = deviceName(id),
+                  isLikelyGlassesName(name) else {
+                continue
+            }
+            if setDefaultDevice(id, selector: kAudioHardwarePropertyDefaultOutputDevice) {
+                return name
+            }
+        }
+        return nil
+    }
+
     /// 若系统默认输出、默认提示音输出或默认输入指向小米眼镜，切回本机非眼镜设备（优先内置扬声器/麦克风）。
     /// 返回本次实际切换的说明列表（空数组表示当前默认音频未指向眼镜）。
     @discardableResult
