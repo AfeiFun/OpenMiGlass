@@ -60,12 +60,19 @@ final class MacHandoffController {
         }
         // 等待期间可能被远端请求让出，或已由其他入口发起连接
         guard operationID == id, !model.isConnected, !model.isConnecting else { return }
+        // 准备主动连接前先停掉让出态守护，避免误踢本次连接
+        RFCOMMLink.stopYieldGuard()
         connect()
-        if model.isConnecting { clearYielded() }
+        if model.isConnecting {
+            clearYielded()
+        } else if hasYielded {
+            RFCOMMLink.startYieldGuard(address: model.selectedAddress, log: { [weak model] msg in model?.appendLog(msg) })
+        }
     }
 
     /// 眼镜已连上，或用户忘记了眼镜
     func clearYielded() {
+        RFCOMMLink.stopYieldGuard()
         hasYielded = false
         yieldedToName = nil
         classicReleaseFailed = false
@@ -78,10 +85,11 @@ final class MacHandoffController {
     private func release(model: GlassesAppModel, requestedBy name: String?) async {
         let id = beginOperation()
         defer { endOperation(id) }
-        // 先进入已让出态，再断开，避免断开瞬间被其他入口重新连回
+        // 先进入已让出态并开启回连守护，再断开，避免断开瞬间或几秒后眼镜自动回连 Mac 抢走声音
         hasYielded = true
         yieldedToName = name
         classicReleaseFailed = false
+        RFCOMMLink.startYieldGuard(address: model.selectedAddress, log: { [weak model] msg in model?.appendLog(msg) })
         model.appendLog(name.map { L("接力：\($0) 请求接管眼镜，正在让出…", "Handoff: \($0) is taking over; releasing the glasses…") }
             ?? L("接力：正在让出眼镜…", "Handoff: releasing the glasses…"))
 
@@ -99,7 +107,7 @@ final class MacHandoffController {
         guard operationID == id else { return }
         classicReleaseFailed = !released
         model.appendLog(released
-            ? L("接力：已让出眼镜，Mac 的蓝牙连接已释放", "Handoff: glasses released; this Mac no longer holds the Bluetooth link")
+            ? L("接力：已让出眼镜，Mac 蓝牙已释放（已开启防回连守护）", "Handoff: glasses released; Mac Bluetooth freed (reconnect guard active)")
             : L("接力：App 已断开，但系统仍占用眼镜的经典蓝牙，请在「系统设置 → 蓝牙」中手动断开", "Handoff: the app disconnected, but macOS still holds the classic Bluetooth link. Disconnect it in System Settings → Bluetooth"))
     }
 

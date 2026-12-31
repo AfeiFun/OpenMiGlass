@@ -46,26 +46,41 @@ struct IOSDeviceView: View {
                         .listRowBackground(Color.clear)
                 }
 
-                // BLE 已连上但经典蓝牙 A2DP 音频尚未连回眼镜时的清晰提示与原生路由入口
+                // BLE 已连上但经典蓝牙 A2DP 音频尚未连回眼镜时的清晰提示与快捷入口
                 if model.isConnected && !model.videoChat.isActive && !audioRoute.isOutputOnGlasses {
                     Section {
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "speaker.wave.2.circle.fill")
-                                .font(.title3)
-                                .foregroundStyle(.orange)
-                                .padding(.top, 2)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(L("眼镜音频尚未连接（当前：\(audioRoute.currentOutputName)）",
-                                       "Glasses Audio Not Connected (\(audioRoute.currentOutputName))"))
-                                    .font(.subheadline.weight(.semibold))
-                                Text(L("BLE 控制已接管，但 iOS 限制 App 无法自动拉起经典蓝牙音频。请到系统「设置 → 蓝牙」点一下眼镜（或合拢再展开镜腿），连上后即可从眼镜出声；若已在列表里，可点右侧图标切换。",
-                                       "BLE control is active, but iOS prevents apps from auto-connecting classic Bluetooth audio. Tap the glasses in Settings → Bluetooth (or fold & unfold temples), or pick them via the route icon if already connected."))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: "speaker.wave.2.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(.orange)
+                                    .padding(.top, 2)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(L("眼镜音频尚未连接（当前：\(audioRoute.currentOutputName)）",
+                                           "Glasses Audio Not Connected (\(audioRoute.currentOutputName))"))
+                                        .font(.subheadline.weight(.semibold))
+                                    Text(L("BLE 控制已接管，但 iOS 限制 App 无法自动拉起经典蓝牙音频。可点下方按钮直达系统蓝牙页点一下眼镜（或合拢再展开镜腿），连上后即可从眼镜出声。",
+                                           "BLE control is active, but iOS prevents apps from auto-connecting classic Bluetooth audio. Open Bluetooth Settings below to tap the glasses (or fold & unfold temples)."))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer(minLength: 4)
+                                AudioRoutePickerButton()
+                                    .frame(width: 34, height: 34)
                             }
-                            Spacer(minLength: 4)
-                            AudioRoutePickerButton()
-                                .frame(width: 34, height: 34)
+                            HStack(spacing: 8) {
+                                Button {
+                                    openBluetoothSettings()
+                                } label: {
+                                    Label(L("去蓝牙设置连接音频", "Open Bluetooth Settings"), systemImage: "gear")
+                                        .font(.caption.weight(.semibold))
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(.orange)
+                                .controlSize(.small)
+                                Spacer()
+                            }
+                            .padding(.leading, 32)
                         }
                         .padding(.vertical, 4)
                     }
@@ -521,6 +536,20 @@ struct IOSDeviceView: View {
     private func connectPrimary() {
         // 没有扫描到设备时传 nil，由自动重连控制器使用已保存的眼镜
         takeOver(target: visibleDevices.first.map { ($0.id, $0.name) })
+    }
+
+    private func openBluetoothSettings() {
+        let btURL = URL(string: "App-Prefs:root=Bluetooth")
+        let fallbackURL = URL(string: UIApplication.openSettingsURLString)
+        if let btURL {
+            UIApplication.shared.open(btURL, options: [:]) { success in
+                if !success, let fallbackURL {
+                    UIApplication.shared.open(fallbackURL)
+                }
+            }
+        } else if let fallbackURL {
+            UIApplication.shared.open(fallbackURL)
+        }
     }
 
     private var cloudLoginSheet: some View {

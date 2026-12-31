@@ -64,6 +64,56 @@ enum MacAudioRoute {
         return logs
     }
 
+    // MARK: - 默认输出变更守护（让出眼镜期间若系统自动把音频切回眼镜，立刻切离）
+
+    @MainActor
+    private static var outputListenerBlock: AudioObjectPropertyListenerBlock?
+
+    @MainActor
+    static func startOutputGuard(onSwitchedAway: @escaping @MainActor ([String]) -> Void) {
+        stopOutputGuard()
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        let block: AudioObjectPropertyListenerBlock = { _, _ in
+            Task { @MainActor in
+                guard outputListenerBlock != nil else { return }
+                let notes = switchAwayFromGlassesIfNeeded()
+                if !notes.isEmpty {
+                    onSwitchedAway(notes)
+                }
+            }
+        }
+        let status = AudioObjectAddPropertyListenerBlock(
+            AudioObjectID(kAudioObjectSystemObject),
+            &addr,
+            DispatchQueue.main,
+            block
+        )
+        if status == noErr {
+            outputListenerBlock = block
+        }
+    }
+
+    @MainActor
+    static func stopOutputGuard() {
+        guard let block = outputListenerBlock else { return }
+        outputListenerBlock = nil
+        var addr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        _ = AudioObjectRemovePropertyListenerBlock(
+            AudioObjectID(kAudioObjectSystemObject),
+            &addr,
+            DispatchQueue.main,
+            block
+        )
+    }
+
     // MARK: - CoreAudio Helpers
 
     private static func allAudioDeviceIDs() -> [AudioDeviceID] {

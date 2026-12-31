@@ -212,6 +212,7 @@ public final class RFCOMMLink: NSObject, BluetoothLink, @unchecked Sendable {
     /// 返回 nil 表示系统里没有已配对的眼镜
     @MainActor
     public static func wakeClassicLink(name: String, address: String? = nil, seconds: Int = 8) async -> Bool? {
+        stopYieldGuard()
         let resolved = resolveMatchingBluetoothDevices(name: name, address: address, connectedOnly: false)
         let devices = resolved.devices
         guard !devices.isEmpty else { return nil }
@@ -225,6 +226,25 @@ public final class RFCOMMLink: NSObject, BluetoothLink, @unchecked Sendable {
             if devices.contains(where: { $0.isConnected() }) { return true }
         }
         return false
+    }
+
+    // MARK: - 让出态经典蓝牙与音频守护
+
+    @MainActor
+    private static let yieldGuard = ClassicYieldGuard()
+
+    /// 启动「已让出」状态守护：若眼镜经典蓝牙在让出后主动回连 Mac，或系统音频被切回眼镜，立即自动断开并切回本机音频。
+    @MainActor
+    public static func startYieldGuard(address: String? = nil, log: ((String) -> Void)? = nil) {
+        classicConnectTarget.closesOnConnect = true
+        yieldGuard.start(targetAddress: normalizeMAC(address), log: log)
+    }
+
+    /// 停止「已让出」状态守护（在用户主动从 Mac 接管眼镜或连接前调用）。
+    @MainActor
+    public static func stopYieldGuard() {
+        yieldGuard.stop()
+        classicConnectTarget.closesOnConnect = false
     }
 
     /// 断开已配对眼镜的系统级经典蓝牙基带，并切离 Mac 系统默认音频，让眼镜可以被另一台设备完整接管（含音频）。
@@ -643,6 +663,108 @@ private final class ClassicConnectTarget: NSObject {
             guard closesOnConnect, status == kIOReturnSuccess else { return }
             _ = device?.closeConnection()
         }
+    }
+}
+
+/// 让出态经典蓝牙与音频守护：零轮询监听系统蓝牙连接和默认音频输出变更，阻止眼镜偷偷回连 Mac 抢走声音
+private final class ClassicYieldGuard: NSObject {
+    private var active = false
+    private var targetAddress: String?
+    private var log: ((String) -> Void)?
+    private var connectNotification: IOBluetoothUserNotification?
+    private var lastKickAtByAddress: [String: ContinuousClock.Instant] = [:]
+
+    @MainActor
+    func start(targetAddress: String?, log: ((String) -> Void)?) {
+        stop()
+        self.active = true
+        self.targetAddress = targetAddress
+        self.log = log
+        self.lastKickAtByAddress.removeAll()
+
+        connectNotification = IOBluetoothDevice.register(
+            forConnectNotifications: self,
+            selector: #selector(handleBluetoothDeviceConnected(_:device:))
+        )
+
+        MacAudioRoute.startOutputGuard { [weak self] notes in
+            guard let self, self.active else { return }
+            for note in notes {
+                self.log?(L("接力守护：\(note)", "Handoff guard: \(note)"))
+            }
+            // 若系统音频被切到眼镜，顺带再清一次眼镜经典蓝牙连接
+            self.kickMatchingConnectedGlasses(reason: "audio-route")
+        }
+    }
+
+    @MainActor
+    func stop() {
+        active = false
+        connectNotification?.unregister()
+        connectNotification = nil
+        MacAudioRoute.stopOutputGuard()
+        log = nil
+        lastKickAtByAddress.removeAll()
+    }
+
+    @objc private func handleBluetoothDeviceConnected(_ notification: IOBluetoothUserNotification?, device: IOBluetoothDevice?) {
+        guard let device else { return }
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                self.processConnectedDeviceOnMain(device)
+            }
+        }
+    }
+
+    @MainActor
+    private func processConnectedDeviceOnMain(_ device: IOBluetoothDevice) {
+        guard active else { return }
+        guard matchesGlasses(device) else { return }
+
+        let key = (device.addressString ?? device.name ?? "glasses").uppercased()
+        let now = ContinuousClock.now
+        if let last = lastKickAtByAddress[key], now - last < .milliseconds(1500) {
+            return
+        }
+        lastKickAtByAddress[key] = now
+
+        for note in MacAudioRoute.switchAwayFromGlassesIfNeeded() {
+            log?(L("接力守护：\(note)", "Handoff guard: \(note)"))
+        }
+        guard device.isConnected() else { return }
+        let rc = device.closeConnection()
+        let devName = device.name ?? device.addressString ?? "glasses"
+        log?(L(
+            "接力守护：检测到「\(devName)」回连 Mac，已自动断开经典蓝牙（rc=\(rc)）",
+            "Handoff guard: \"\(devName)\" reconnected to Mac; disconnected classic Bluetooth (rc=\(rc))"
+        ))
+    }
+
+    @MainActor
+    private func kickMatchingConnectedGlasses(reason: String) {
+        let rawList = (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice]) ?? []
+        for dev in rawList where dev.isConnected() && matchesGlasses(dev) {
+            processConnectedDeviceOnMain(dev)
+        }
+        if let target = targetAddress,
+           let direct = IOBluetoothDevice(addressString: target.replacingOccurrences(of: ":", with: "-")),
+           direct.isConnected() {
+            processConnectedDeviceOnMain(direct)
+        }
+        _ = reason
+    }
+
+    @MainActor
+    private func matchesGlasses(_ device: IOBluetoothDevice) -> Bool {
+        if let target = targetAddress,
+           let addr = device.addressString?.replacingOccurrences(of: "-", with: ":").uppercased(),
+           addr == target {
+            return true
+        }
+        if let name = device.name, MacAudioRoute.isLikelyGlassesName(name) {
+            return true
+        }
+        return false
     }
 }
 
